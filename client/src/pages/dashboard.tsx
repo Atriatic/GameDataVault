@@ -1,0 +1,103 @@
+import { useQuery } from "@tanstack/react-query";
+import Sidebar from "@/components/sidebar";
+import PlatformStatus from "@/components/platform-status";
+import StatsOverview from "@/components/stats-overview";
+import GamingMemories from "@/components/gaming-memories";
+import ChartsSection from "@/components/charts-section";
+import RecentActivity from "@/components/recent-activity";
+import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Dashboard() {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { toast } = useToast();
+
+  const { data: stats, refetch: refetchStats } = useQuery({
+    queryKey: ["/api/stats"],
+  });
+
+  const { data: platforms, refetch: refetchPlatforms } = useQuery({
+    queryKey: ["/api/platforms"],
+  });
+
+  const { data: memories, refetch: refetchMemories } = useQuery({
+    queryKey: ["/api/memories"],
+  });
+
+  const { data: topRated, refetch: refetchTopRated } = useQuery({
+    queryKey: ["/api/games/top-rated"],
+  });
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        refetchStats(),
+        refetchPlatforms(),
+        refetchMemories(),
+        refetchTopRated(),
+      ]);
+      toast({
+        title: "Daten aktualisiert",
+        description: "Gaming-Statistiken wurden erfolgreich synchronisiert.",
+      });
+    } catch (error) {
+      toast({
+        title: "Fehler beim Aktualisieren",
+        description: "Einige Daten konnten nicht synchronisiert werden.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-[var(--deep-dark)] text-[var(--steam-light)]">
+      <Sidebar />
+      
+      <main className="flex-1 overflow-auto">
+        {/* Header */}
+        <header className="gaming-card border-b p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-white" data-testid="text-dashboard-title">
+                Gaming Dashboard
+              </h2>
+              <p className="text-[var(--steam-light)] mt-1" data-testid="text-dashboard-subtitle">
+                Übersicht deiner Gaming-Aktivitäten
+              </p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                className="bg-[var(--steam-blue)] hover:bg-[var(--steam-blue)]/80 text-white"
+                data-testid="button-refresh"
+              >
+                <RefreshCw className={`mr-2 h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {isRefreshing ? 'Lädt...' : 'Aktualisieren'}
+              </Button>
+              <div className="flex items-center space-x-2 text-sm">
+                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" data-testid="status-sync-indicator"></div>
+                <span className="text-[var(--steam-light)]" data-testid="text-last-sync">
+                  Letzte Sync: vor 5 min
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div className="p-6 space-y-6">
+          <PlatformStatus platforms={platforms} />
+          <StatsOverview stats={stats} />
+          <GamingMemories memories={memories} />
+          <ChartsSection />
+          <RecentActivity topRated={topRated} />
+        </div>
+      </main>
+    </div>
+  );
+}

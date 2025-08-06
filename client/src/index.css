@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(20, 14.3%, 4.1%);
+  --muted: hsl(60, 4.8%, 95.9%);
+  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(20, 14.3%, 4.1%);
+  --border: hsl(20, 5.9%, 90%);
+  --input: hsl(20, 5.9%, 90%);
+  --primary: hsl(207, 90%, 54%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(60, 4.8%, 95.9%);
+  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --accent: hsl(60, 4.8%, 95.9%);
+  --accent-foreground: hsl(24, 9.8%, 10%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(20, 14.3%, 4.1%);
+  --radius: 0.5rem;
+
+  /* Gaming-themed colors */
+  --steam-dark: hsl(210, 39%, 18%);
+  --steam-blue: hsl(200, 89%, 69%);
+  --steam-medium: hsl(210, 28%, 29%);
+  --steam-light: hsl(210, 18%, 77%);
+  --gaming-green: hsl(73, 91%, 53%);
+  --card-bg: hsl(216, 28%, 12%);
+  --deep-dark: hsl(216, 50%, 8%);
+}
+
+.dark {
+  --background: hsl(216, 50%, 8%);
+  --foreground: hsl(210, 18%, 77%);
+  --muted: hsl(216, 28%, 12%);
+  --muted-foreground: hsl(210, 18%, 77%);
+  --popover: hsl(216, 28%, 12%);
+  --popover-foreground: hsl(210, 18%, 77%);
+  --card: hsl(216, 28%, 12%);
+  --card-foreground: hsl(210, 18%, 77%);
+  --border: hsl(210, 28%, 29%);
+  --input: hsl(210, 28%, 29%);
+  --primary: hsl(200, 89%, 69%);
+  --primary-foreground: hsl(216, 50%, 8%);
+  --secondary: hsl(210, 28%, 29%);
+  --secondary-foreground: hsl(210, 18%, 77%);
+  --accent: hsl(210, 28%, 29%);
+  --accent-foreground: hsl(210, 18%, 77%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(210, 18%, 77%);
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'Inter', sans-serif;
+  }
+
+  html {
+    @apply dark;
+  }
+}
+
+@layer components {
+  .steam-gradient {
+    background: linear-gradient(135deg, var(--steam-blue), var(--gaming-green));
+  }
+
+  .gaming-card {
+    @apply bg-[var(--card-bg)] border-[var(--steam-medium)] rounded-xl;
+  }
+
+  .platform-icon {
+    @apply w-8 h-8 flex items-center justify-center rounded-lg;
+  }
+}

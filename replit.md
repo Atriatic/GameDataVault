@@ -1,0 +1,83 @@
+# GameStats - Gaming Analytics Dashboard
+
+## Overview
+
+GameStats is a comprehensive gaming analytics dashboard that tracks and analyzes gaming statistics across multiple platforms. The application provides users with detailed insights into their gaming habits, including playtime tracking, achievement monitoring, game ratings, and platform integration. Built as a full-stack web application, it features a modern React frontend with a dark gaming-themed UI and an Express.js backend with PostgreSQL database storage.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+The client-side is built with **React 18** using **TypeScript** and follows a component-based architecture. The UI is constructed using **shadcn/ui** components with **Radix UI** primitives, styled with **Tailwind CSS** using a custom gaming-themed color palette. The application uses **Wouter** for client-side routing and **TanStack Query** for server state management and API interactions. Charts and data visualization are handled by **Chart.js**.
+
+**Key Design Decisions:**
+- **shadcn/ui + Radix**: Chosen for accessibility-first, customizable components that provide consistent UX patterns
+- **TanStack Query**: Selected for its powerful caching, background updates, and optimistic updates capabilities
+- **Dark Gaming Theme**: Custom CSS variables create an immersive gaming experience with Steam-inspired colors
+
+### Backend Architecture
+The server runs on **Express.js** with a RESTful API design. The architecture separates concerns through dedicated modules for database operations, routing, and business logic. A storage abstraction layer (`IStorage` interface) provides a clean separation between data access and business logic.
+
+**API Structure:**
+- `/api/stats` - User gaming statistics aggregation
+- `/api/platforms` - Platform connection management  
+- `/api/games` - Game library and metadata
+- `/api/memories` - Gaming session history and memories
+
+**Key Design Decisions:**
+- **Storage Interface Pattern**: Abstracts database operations for easier testing and potential future database migrations
+- **Middleware Logging**: Custom request/response logging for API monitoring and debugging
+- **Error Handling**: Centralized error handling middleware for consistent API responses
+
+### Data Storage & Schema Design
+The application uses **PostgreSQL** with **Drizzle ORM** for type-safe database operations. The schema is designed around user-centric gaming data with proper foreign key relationships and indexing strategies.
+
+**Core Entities:**
+- **Users**: Player profiles with level and total playtime tracking
+- **Platforms**: Gaming platform connections (Steam, Xbox, PlayStation, etc.)
+- **Games**: Individual games with platform-specific metadata and playtime
+- **Game Ratings**: User reviews and ratings system
+- **Gaming Sessions**: Detailed session tracking for activity analysis
+- **Achievements**: Achievement unlocks and progress tracking
+
+**Schema Design Rationale:**
+- **UUID Primary Keys**: Chosen over sequential IDs for better distributed system support and security
+- **Normalized Design**: Separate entities prevent data duplication and maintain referential integrity
+- **Flexible Platform System**: Generic platform table allows easy addition of new gaming services
+
+### Development & Build Architecture
+The project uses **Vite** for fast development and optimized production builds. **TypeScript** provides type safety across the entire stack with shared types between client and server. The build process compiles both frontend assets and server code for deployment.
+
+**Key Features:**
+- **Shared Types**: Common schema definitions used across client/server boundary
+- **Path Mapping**: Clean import paths with `@/` aliases for better developer experience  
+- **Development Hot Reload**: Vite integration provides instant feedback during development
+
+## External Dependencies
+
+### Database Services
+- **Neon Database**: PostgreSQL hosting service configured through `@neondatabase/serverless` driver
+- **Drizzle Kit**: Database migration and schema management tooling
+
+### Authentication & Session Management  
+- **connect-pg-simple**: PostgreSQL-based session storage for Express sessions
+- Session management infrastructure prepared for future authentication implementation
+
+### Gaming Platform APIs
+- **Platform Integration Framework**: Prepared service layer for connecting to gaming platform APIs (Steam, Xbox Live, PlayStation Network, etc.)
+- API key management system for secure platform authentication
+- Data synchronization capabilities for importing gaming statistics
+
+### UI & Visualization Libraries
+- **Radix UI**: Comprehensive suite of accessible, unstyled UI primitives
+- **Tailwind CSS**: Utility-first CSS framework for rapid UI development
+- **Chart.js**: Powerful charting library for gaming statistics visualization
+- **Lucide React**: Consistent icon system for UI elements
+
+### Development Tools
+- **Replit Integration**: Custom Vite plugins for Replit development environment
+- **ESBuild**: Fast JavaScript bundling for server-side code
+- **PostCSS**: CSS processing pipeline with Tailwind integration
