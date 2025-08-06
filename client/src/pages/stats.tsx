@@ -69,6 +69,10 @@ export default function Stats() {
             <div className="space-y-8">
               <StatsOverview stats={stats} />
 
+              {filteredGames && filteredGames.length > 0 && (
+                <ChartsSection games={filteredGames} />
+              )}
+
               {/* Filter Controls */}
               <section className="gaming-card p-6">
                 <h2 className="text-xl font-semibold text-white mb-4">Filter</h2>
@@ -89,9 +93,9 @@ export default function Stats() {
                       <SelectValue placeholder="Plattform filtern" />
                     </SelectTrigger>
                     <SelectContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)]">
-                      <SelectItem value="all">Alle Plattformen</SelectItem>
+                      <SelectItem value="all" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Alle Plattformen</SelectItem>
                       {(platforms as any)?.map?.((platform: any) => (
-                        <SelectItem key={platform.id} value={platform.id}>{platform.name}</SelectItem>
+                        <SelectItem key={platform.id} value={platform.id} className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">{platform.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -180,10 +184,6 @@ export default function Stats() {
                   </div>
                 </section>
               </div>
-              
-              {filteredGames && filteredGames.length > 0 && (
-                <ChartsSection games={filteredGames} />
-              )}
 
               {/* Plattform-spezifische Statistiken */}
               {(platforms as any)?.length > 0 && (

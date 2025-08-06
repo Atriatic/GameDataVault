@@ -111,12 +111,12 @@ export default function Ratings() {
                       <SelectValue placeholder="Bewertung filtern" />
                     </SelectTrigger>
                     <SelectContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)]">
-                      <SelectItem value="all">Alle Bewertungen</SelectItem>
-                      <SelectItem value="rated">Nur bewertete</SelectItem>
-                      <SelectItem value="unrated">Unbewertete</SelectItem>
-                      <SelectItem value="8">8+ Sterne</SelectItem>
-                      <SelectItem value="6">6+ Sterne</SelectItem>
-                      <SelectItem value="4">4+ Sterne</SelectItem>
+                      <SelectItem value="all" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Alle Bewertungen</SelectItem>
+                      <SelectItem value="rated" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Nur bewertete</SelectItem>
+                      <SelectItem value="unrated" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Unbewertete</SelectItem>
+                      <SelectItem value="8" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">8+ Sterne</SelectItem>
+                      <SelectItem value="6" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">6+ Sterne</SelectItem>
+                      <SelectItem value="4" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">4+ Sterne</SelectItem>
                     </SelectContent>
                   </Select>
                   
@@ -125,8 +125,8 @@ export default function Ratings() {
                       <SelectValue placeholder="Favoriten" />
                     </SelectTrigger>
                     <SelectContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)]">
-                      <SelectItem value="all">Alle Spiele</SelectItem>
-                      <SelectItem value="favorites">Nur Favoriten</SelectItem>
+                      <SelectItem value="all" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Alle Spiele</SelectItem>
+                      <SelectItem value="favorites" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Nur Favoriten</SelectItem>
                     </SelectContent>
                   </Select>
                   
@@ -135,9 +135,9 @@ export default function Ratings() {
                       <SelectValue placeholder="Sortieren nach" />
                     </SelectTrigger>
                     <SelectContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)]">
-                      <SelectItem value="rating">Bewertung</SelectItem>
-                      <SelectItem value="playtime">Spielzeit</SelectItem>
-                      <SelectItem value="name">Name</SelectItem>
+                      <SelectItem value="rating" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Bewertung</SelectItem>
+                      <SelectItem value="playtime" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Spielzeit</SelectItem>
+                      <SelectItem value="name" className="text-white hover:bg-[var(--steam-medium)] focus:bg-[var(--steam-medium)]">Name</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -149,7 +149,7 @@ export default function Ratings() {
                   <h2 className="text-xl font-semibold text-white">
                     Spiele ({sortedGames.length})
                   </h2>
-                  <GameRatingDialog gameId="" gameTitle="" />
+                  {/* Empty for now - could add manual game adding feature later */}
                 </div>
                 
                 <div className="grid gap-4">
@@ -193,15 +193,17 @@ export default function Ratings() {
                             </div>
                           </div>
                           <div className="flex items-center space-x-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="border-[var(--steam-blue)] text-[var(--steam-blue)] hover:bg-[var(--steam-blue)] hover:text-white"
-                              data-testid={`button-rate-${game.id}`}
-                            >
-                              <Edit className="w-4 h-4 mr-1" />
-                              {gameRating ? 'Bewertung ändern' : 'Bewerten'}
-                            </Button>
+                            <GameRatingDialog gameId={game.id} gameTitle={game.title}>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-[var(--steam-blue)] text-[var(--steam-blue)] hover:bg-[var(--steam-blue)] hover:text-white"
+                                data-testid={`button-rate-${game.id}`}
+                              >
+                                <Edit className="w-4 h-4 mr-1" />
+                                {gameRating ? 'Bewertung ändern' : 'Bewerten'}
+                              </Button>
+                            </GameRatingDialog>
                           </div>
                         </div>
                       </div>

@@ -170,6 +170,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Rate a game
+  app.post("/api/games/:gameId/rating", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { gameId } = req.params;
+      const validatedData = insertGameRatingSchema.parse({
+        ...req.body,
+        gameId,
+        userId: demoUser.id,
+      });
+
+      const rating = await storage.createOrUpdateGameRating(validatedData);
+      res.json(rating);
+    } catch (error) {
+      console.error("Error creating/updating game rating:", error);
+      res.status(500).json({ message: "Failed to save game rating" });
+    }
+  });
+
+  // Update a game rating
+  app.put("/api/games/:gameId/rating", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { gameId } = req.params;
+      const validatedData = insertGameRatingSchema.parse({
+        ...req.body,
+        gameId,
+        userId: demoUser.id,
+      });
+
+      const rating = await storage.createOrUpdateGameRating(validatedData);
+      res.json(rating);
+    } catch (error) {
+      console.error("Error updating game rating:", error);
+      res.status(500).json({ message: "Failed to update game rating" });
+    }
+  });
+
   // Create game rating
   app.post("/api/ratings", async (req, res) => {
     try {

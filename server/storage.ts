@@ -29,6 +29,7 @@ export interface IStorage {
   // Rating methods
   getGameRatings(userId: string): Promise<GameRating[]>;
   createGameRating(rating: InsertGameRating): Promise<GameRating>;
+  createOrUpdateGameRating(rating: InsertGameRating): Promise<GameRating>;
   getTopRatedGames(userId: string, limit?: number): Promise<(GameRating & { game: Game })[]>;
 
   // Session methods
@@ -147,14 +148,72 @@ export class DatabaseStorage implements IStorage {
     return newRating;
   }
 
-  async getTopRatedGames(userId: string, limit = 10): Promise<(GameRating & { game: Game })[]> {
-    return await db
+  async createOrUpdateGameRating(insertRating: InsertGameRating): Promise<GameRating> {
+    // First try to find existing rating
+    const [existingRating] = await db
       .select()
+      .from(gameRatings)
+      .where(and(
+        eq(gameRatings.gameId, insertRating.gameId),
+        eq(gameRatings.userId, insertRating.userId)
+      ));
+
+    if (existingRating) {
+      // Update existing rating
+      const [updatedRating] = await db
+        .update(gameRatings)
+        .set({
+          rating: insertRating.rating,
+          review: insertRating.review,
+          isFavorite: insertRating.isFavorite
+        })
+        .where(and(
+          eq(gameRatings.gameId, insertRating.gameId),
+          eq(gameRatings.userId, insertRating.userId)
+        ))
+        .returning();
+      return updatedRating;
+    } else {
+      // Create new rating
+      const [newRating] = await db
+        .insert(gameRatings)
+        .values(insertRating)
+        .returning();
+      return newRating;
+    }
+  }
+
+  async getTopRatedGames(userId: string, limit = 10): Promise<(GameRating & { game: Game })[]> {
+    const results = await db
+      .select({
+        id: gameRatings.id,
+        createdAt: gameRatings.createdAt,
+        userId: gameRatings.userId,
+        gameId: gameRatings.gameId,
+        rating: gameRatings.rating,
+        review: gameRatings.review,
+        isFavorite: gameRatings.isFavorite,
+        updatedAt: gameRatings.updatedAt,
+        game: {
+          id: games.id,
+          title: games.title,
+          platformId: games.platformId,
+          externalId: games.externalId,
+          coverImage: games.coverImage,
+          totalPlaytime: games.totalPlaytime,
+          achievements: games.achievements,
+          userId: games.userId,
+          firstPlayed: games.firstPlayed,
+          lastPlayed: games.lastPlayed
+        }
+      })
       .from(gameRatings)
       .innerJoin(games, eq(gameRatings.gameId, games.id))
       .where(eq(gameRatings.userId, userId))
       .orderBy(desc(gameRatings.rating))
       .limit(limit);
+
+    return results as (GameRating & { game: Game })[];
   }
 
   async getGamingSessions(userId: string, limit = 50): Promise<GamingSession[]> {
@@ -180,8 +239,28 @@ export class DatabaseStorage implements IStorage {
     const endOfDay = new Date(date);
     endOfDay.setHours(23, 59, 59, 999);
 
-    return await db
-      .select()
+    const results = await db
+      .select({
+        id: gamingSessions.id,
+        userId: gamingSessions.userId,
+        gameId: gamingSessions.gameId,
+        startTime: gamingSessions.startTime,
+        endTime: gamingSessions.endTime,
+        duration: gamingSessions.duration,
+        achievementsEarned: gamingSessions.achievementsEarned,
+        game: {
+          id: games.id,
+          title: games.title,
+          platformId: games.platformId,
+          externalId: games.externalId,
+          coverImage: games.coverImage,
+          totalPlaytime: games.totalPlaytime,
+          achievements: games.achievements,
+          userId: games.userId,
+          firstPlayed: games.firstPlayed,
+          lastPlayed: games.lastPlayed
+        }
+      })
       .from(gamingSessions)
       .innerJoin(games, eq(gamingSessions.gameId, games.id))
       .where(
@@ -192,6 +271,8 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(desc(gamingSessions.startTime));
+
+    return results as (GamingSession & { game: Game })[];
   }
 
   async getUserAchievements(userId: string): Promise<Achievement[]> {

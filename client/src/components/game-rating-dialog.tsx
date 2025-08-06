@@ -1,175 +1,181 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { Switch } from "@/components/ui/switch";
+import { Star, Heart } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import { Star } from "lucide-react";
-import StarRating from "@/components/ui/star-rating";
+import { useToast } from "@/hooks/use-toast";
 
 interface GameRatingDialogProps {
   gameId: string;
   gameTitle: string;
   children: React.ReactNode;
-  currentRating?: number;
-  currentReview?: string;
+  currentRating?: {
+    rating: number;
+    review?: string;
+    isFavorite: boolean;
+  };
 }
 
-export default function GameRatingDialog({ 
-  gameId, 
-  gameTitle, 
-  children, 
-  currentRating = 0, 
-  currentReview = "" 
-}: GameRatingDialogProps) {
+export default function GameRatingDialog({ gameId, gameTitle, children, currentRating }: GameRatingDialogProps) {
   const [open, setOpen] = useState(false);
-  const [rating, setRating] = useState(currentRating);
-  const [review, setReview] = useState(currentReview);
+  const [rating, setRating] = useState(currentRating?.rating || 0);
+  const [review, setReview] = useState(currentRating?.review || "");
+  const [isFavorite, setIsFavorite] = useState(currentRating?.isFavorite || false);
+  const [hoveredRating, setHoveredRating] = useState(0);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const rateMutation = useMutation({
-    mutationFn: async (data: { rating: number; review: string }) => {
-      return await apiRequest(`/api/games/${gameId}/rating`, "POST", {
-        rating: data.rating.toString(),
-        review: data.review,
+  const saveRatingMutation = useMutation({
+    mutationFn: async (data: { gameId: string; rating: number; review: string; isFavorite: boolean }) => {
+      return apiRequest(`/api/games/${data.gameId}/rating`, {
+        method: currentRating ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          rating: data.rating,
+          review: data.review,
+          isFavorite: data.isFavorite,
+        }),
       });
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/games"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/games/top-rated"] });
+      setOpen(false);
       toast({
         title: "Bewertung gespeichert",
-        description: `Deine Bewertung für "${gameTitle}" wurde erfolgreich gespeichert.`,
+        description: `${gameTitle} wurde erfolgreich bewertet.`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/games/top-rated"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/games"] });
-      setOpen(false);
     },
-    onError: (error: any) => {
+    onError: () => {
       toast({
-        title: "Fehler beim Speichern",
-        description: error.message || "Die Bewertung konnte nicht gespeichert werden.",
+        title: "Fehler",
+        description: "Die Bewertung konnte nicht gespeichert werden.",
         variant: "destructive",
       });
     },
   });
 
-  const handleSubmit = () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     if (rating === 0) {
       toast({
         title: "Bewertung erforderlich",
-        description: "Bitte gib eine Sterne-Bewertung ab.",
+        description: "Bitte gib eine Bewertung von 1-10 ab.",
         variant: "destructive",
       });
       return;
     }
 
-    rateMutation.mutate({ rating, review });
+    saveRatingMutation.mutate({
+      gameId,
+      rating,
+      review: review.trim(),
+      isFavorite,
+    });
   };
 
-  const resetForm = () => {
-    setRating(currentRating);
-    setReview(currentReview);
-  };
-
-  const handleOpenChange = (newOpen: boolean) => {
-    setOpen(newOpen);
-    if (!newOpen) {
-      resetForm();
-    }
+  const renderStars = () => {
+    return (
+      <div className="flex items-center space-x-1">
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((star) => (
+          <button
+            key={star}
+            type="button"
+            className="focus:outline-none"
+            onMouseEnter={() => setHoveredRating(star)}
+            onMouseLeave={() => setHoveredRating(0)}
+            onClick={() => setRating(star)}
+            data-testid={`star-${star}`}
+          >
+            <Star
+              className={`w-6 h-6 transition-colors ${
+                star <= (hoveredRating || rating)
+                  ? "text-yellow-400 fill-current"
+                  : "text-gray-400"
+              }`}
+            />
+          </button>
+        ))}
+        <span className="ml-2 text-white font-medium">{rating}/10</span>
+      </div>
+    );
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md bg-[var(--card-bg)] border-[var(--steam-medium)]">
+      <DialogContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)] max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-white flex items-center space-x-2">
-            <Star className="w-5 h-5 text-yellow-400" />
-            <span>Spiel bewerten</span>
+          <DialogTitle className="text-white">
+            {currentRating ? 'Bewertung bearbeiten' : 'Spiel bewerten'}
           </DialogTitle>
+          <DialogDescription className="text-[var(--steam-light)]">
+            Bewerte "{gameTitle}" von 0-10 Sternen und füge optional eine Bewertung hinzu.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Game Info */}
-          <div className="flex items-center space-x-3 p-3 bg-[var(--deep-dark)] rounded-lg">
-            <div className="w-12 h-12 bg-gray-600 rounded-lg flex items-center justify-center">
-              <span className="text-2xl">🎮</span>
-            </div>
-            <div>
-              <h3 className="text-white font-medium" data-testid="text-game-title">
-                {gameTitle}
-              </h3>
-              <p className="text-[var(--steam-light)] text-sm opacity-75">
-                Wie hat dir dieses Spiel gefallen?
-              </p>
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <Label htmlFor="rating" className="text-white mb-3 block">
+              Bewertung *
+            </Label>
+            {renderStars()}
           </div>
 
-          {/* Rating */}
-          <div className="space-y-3">
-            <Label className="text-white">Bewertung</Label>
-            <div className="flex items-center justify-center py-4">
-              <StarRating
-                rating={rating}
-                onRatingChange={setRating}
-                size="lg"
-                data-testid="rating-game"
-              />
-            </div>
-            {rating > 0 && (
-              <p className="text-center text-[var(--steam-light)] text-sm">
-                {rating === 1 && "Sehr schlecht"}
-                {rating === 2 && "Schlecht"} 
-                {rating === 3 && "Okay"}
-                {rating === 4 && "Gut"}
-                {rating === 5 && "Ausgezeichnet"}
-              </p>
-            )}
+          <div className="flex items-center justify-between">
+            <Label htmlFor="favorite" className="text-white flex items-center space-x-2">
+              <Heart className={`w-4 h-4 ${isFavorite ? 'text-red-500 fill-current' : 'text-gray-400'}`} />
+              <span>Als Favorit markieren</span>
+            </Label>
+            <Switch
+              id="favorite"
+              checked={isFavorite}
+              onCheckedChange={setIsFavorite}
+              data-testid="switch-favorite"
+            />
           </div>
 
-          {/* Review */}
-          <div className="space-y-3">
-            <Label htmlFor="review" className="text-white">
-              Rezension (optional)
+          <div>
+            <Label htmlFor="review" className="text-white mb-2 block">
+              Bewertung (optional)
             </Label>
             <Textarea
               id="review"
-              placeholder="Teile deine Gedanken zu diesem Spiel..."
+              placeholder="Schreibe deine Gedanken zu diesem Spiel..."
               value={review}
               onChange={(e) => setReview(e.target.value)}
-              className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white resize-none"
-              rows={4}
+              className="bg-[var(--steam-dark)] border-[var(--steam-medium)] text-white placeholder-[var(--steam-light)] resize-none"
+              rows={3}
               data-testid="textarea-review"
             />
-            <p className="text-xs text-[var(--steam-light)] opacity-75">
-              {review.length}/500 Zeichen
-            </p>
           </div>
 
-          {/* Actions */}
           <div className="flex justify-end space-x-3">
             <Button
+              type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              className="bg-transparent border-[var(--steam-medium)] text-[var(--steam-light)]"
-              data-testid="button-cancel"
+              className="border-[var(--steam-medium)] text-[var(--steam-light)] hover:bg-[var(--steam-medium)]"
             >
               Abbrechen
             </Button>
             <Button
-              onClick={handleSubmit}
-              disabled={rateMutation.isPending || rating === 0}
-              className="bg-[var(--steam-blue)] hover:bg-[var(--steam-blue)]/80 text-white"
-              data-testid="button-submit-rating"
+              type="submit"
+              disabled={saveRatingMutation.isPending}
+              className="bg-[var(--steam-blue)] hover:bg-blue-600"
+              data-testid="button-save-rating"
             >
-              {rateMutation.isPending ? "Speichert..." : "Bewertung speichern"}
+              {saveRatingMutation.isPending ? 'Speichern...' : 'Bewertung speichern'}
             </Button>
           </div>
-        </div>
+        </form>
       </DialogContent>
     </Dialog>
   );
