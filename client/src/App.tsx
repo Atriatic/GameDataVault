@@ -8,7 +8,7 @@ import Games from "@/pages/games";
 import Platforms from "@/pages/platforms";
 import Memories from "@/pages/memories";
 import Ratings from "@/pages/ratings";
-import Stats from "@/pages/stats";
+import Stats from "@/pages/enhanced-stats";
 import Achievements from "@/pages/achievements";
 import NotFound from "@/pages/not-found";
 

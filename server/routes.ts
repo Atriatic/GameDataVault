@@ -226,7 +226,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: demoUser.id,
       });
       
-      const rating = await storage.createGameRating(validatedData);
+      const rating = await storage.createOrUpdateGameRating(validatedData);
       res.json(rating);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -267,6 +267,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error syncing achievement timestamps:", error);
       res.status(500).json({ message: "Failed to sync achievement timestamps" });
+    }
+  });
+
+  // Get detailed stats for charts
+  app.get("/api/stats/charts", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const [games, achievements, platforms] = await Promise.all([
+        storage.getUserGames(demoUser.id),
+        storage.getUserAchievements(demoUser.id),
+        storage.getUserPlatforms(demoUser.id)
+      ]);
+
+      // Spielzeit-Verlauf basierend auf firstPlayed Daten
+      const playtimeTimeline = games
+        .filter(game => game.firstPlayed && game.totalPlaytime)
+        .reduce((acc, game) => {
+          const year = game.firstPlayed!.getFullYear();
+          const month = `${year}-${String(game.firstPlayed!.getMonth() + 1).padStart(2, '0')}`;
+          
+          if (!acc[month]) {
+            acc[month] = { month, hours: 0 };
+          }
+          acc[month].hours += Math.round((game.totalPlaytime || 0) / 60);
+          return acc;
+        }, {} as Record<string, { month: string, hours: number }>);
+
+      const playtimeData = Object.values(playtimeTimeline)
+        .sort((a, b) => a.month.localeCompare(b.month))
+        .slice(-12); // Letzte 12 Monate
+
+      // Plattform-Verteilung basierend auf echten Daten
+      const platformStats = platforms.map(platform => {
+        const platformGames = games.filter(game => game.platformId === platform.id);
+        const totalPlaytime = platformGames.reduce((sum, game) => sum + (game.totalPlaytime || 0), 0);
+        
+        return {
+          name: platform.name,
+          value: Math.round(totalPlaytime / 60), // Stunden
+          games: platformGames.length
+        };
+      }).filter(stat => stat.value > 0);
+
+      // Achievement-Jahr-Statistik
+      const achievementsByYear = achievements
+        .filter(achievement => achievement.unlockedAt)
+        .reduce((acc, achievement) => {
+          const year = achievement.unlockedAt!.getFullYear();
+          acc[year] = (acc[year] || 0) + 1;
+          return acc;
+        }, {} as Record<number, number>);
+
+      const achievementYearData = Object.entries(achievementsByYear)
+        .map(([year, count]) => ({ year: parseInt(year), achievements: count }))
+        .sort((a, b) => a.year - b.year);
+
+      res.json({
+        playtimeTimeline: playtimeData,
+        platformDistribution: platformStats,
+        achievementsByYear: achievementYearData
+      });
+    } catch (error) {
+      console.error("Error fetching chart stats:", error);
+      res.status(500).json({ message: "Failed to fetch chart stats" });
     }
   });
 

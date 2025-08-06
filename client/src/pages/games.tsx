@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/sidebar";
+import GameDetailModal from "@/components/GameDetailModal";
 import GameRatingDialog from "@/components/game-rating-dialog";
 import StarRating from "@/components/ui/star-rating";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export default function Games() {
   const [filterRating, setFilterRating] = useState<string>("all");
   const [filterGenre, setFilterGenre] = useState<string>("all");
   const [filterPlatform, setFilterPlatform] = useState<string>("all");
+  const [selectedGame, setSelectedGame] = useState<Game | null>(null);
 
   const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
     queryKey: ["/api/games"],
@@ -272,7 +274,7 @@ export default function Games() {
               {filteredAndSortedGames.length > 0 ? (
                 <div className="grid gap-4">
                   {filteredAndSortedGames.map((game) => (
-                    <div key={game.id} className="gaming-card p-6">
+                    <div key={game.id} className="gaming-card p-6 hover:bg-black/30 transition-colors cursor-pointer" onClick={() => setSelectedGame(game)}>
                       <div className="flex items-center space-x-6">
                         {/* Game Cover */}
                         <div className="w-20 h-20 bg-gray-600 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -379,6 +381,15 @@ export default function Games() {
           )}
         </div>
       </main>
+
+      {/* Game Detail Modal */}
+      {selectedGame && (
+        <GameDetailModal
+          game={selectedGame}
+          isOpen={!!selectedGame}
+          onClose={() => setSelectedGame(null)}
+        />
+      )}
     </div>
   );
 }
