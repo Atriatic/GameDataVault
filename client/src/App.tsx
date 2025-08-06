@@ -4,12 +4,20 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Dashboard from "@/pages/dashboard";
+import Platforms from "@/pages/platforms";
+import Memories from "@/pages/memories";
+import Ratings from "@/pages/ratings";
+import Stats from "@/pages/stats";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/platforms" component={Platforms} />
+      <Route path="/memories" component={Memories} />
+      <Route path="/ratings" component={Ratings} />
+      <Route path="/stats" component={Stats} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,12 +1,15 @@
 import { Gamepad2, BarChart3, Clock, Star, TrendingUp, User } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
 export default function Sidebar() {
+  const [location] = useLocation();
+  
   const navItems = [
-    { icon: BarChart3, label: "Dashboard", active: true },
-    { icon: Gamepad2, label: "Plattformen", active: false },
-    { icon: Clock, label: "Erinnerungen", active: false },
-    { icon: Star, label: "Bewertungen", active: false },
-    { icon: TrendingUp, label: "Statistiken", active: false },
+    { icon: BarChart3, label: "Dashboard", path: "/", active: location === "/" },
+    { icon: Gamepad2, label: "Plattformen", path: "/platforms", active: location === "/platforms" },
+    { icon: Clock, label: "Erinnerungen", path: "/memories", active: location === "/memories" },
+    { icon: Star, label: "Bewertungen", path: "/ratings", active: location === "/ratings" },
+    { icon: TrendingUp, label: "Statistiken", path: "/stats", active: location === "/stats" },
   ];
 
   return (
@@ -31,8 +34,8 @@ export default function Sidebar() {
         <ul className="space-y-2">
           {navItems.map((item, index) => (
             <li key={index}>
-              <a
-                href="#"
+              <Link
+                href={item.path}
                 className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
                   item.active
                     ? "bg-[var(--steam-blue)] bg-opacity-20 text-[var(--steam-blue)] border-l-4 border-[var(--steam-blue)]"
@@ -42,7 +45,7 @@ export default function Sidebar() {
               >
                 <item.icon className="w-5 h-5" />
                 <span className="font-medium">{item.label}</span>
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
