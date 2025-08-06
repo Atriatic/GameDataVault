@@ -31,11 +31,17 @@ export const games = pgTable("games", {
   platformId: varchar("platform_id").references(() => platforms.id).notNull(),
   externalId: text("external_id").notNull(), // ID from the platform API
   coverImage: text("cover_image"),
+  description: text("description"), // Added for IGDB data
+  genre: text("genre"), // Added for IGDB data
+  releaseDate: timestamp("release_date"), // Added for IGDB data
   totalPlaytime: integer("total_playtime").default(0), // in minutes
   achievements: integer("achievements").default(0),
   userId: varchar("user_id").references(() => users.id).notNull(),
   firstPlayed: timestamp("first_played"),
   lastPlayed: timestamp("last_played"),
+  igdbId: integer("igdb_id"), // IGDB database ID
+  igdbRating: real("igdb_rating"), // IGDB rating score
+  igdbEnriched: boolean("igdb_enriched").default(false), // Track if enriched
 });
 
 export const gameRatings = pgTable("game_ratings", {

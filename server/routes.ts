@@ -270,6 +270,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enrich games with IGDB data
+  app.post("/api/games/enrich", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { igdbApi } = await import('./igdb-api');
+      const games = await storage.getUserGames(demoUser.id);
+      
+      // Filter games that haven't been enriched yet
+      const unenrichedGames = games.filter(game => !game.igdbEnriched);
+      
+      if (unenrichedGames.length === 0) {
+        return res.json({ 
+          message: "All games are already enriched with IGDB data",
+          enriched: 0,
+          total: games.length
+        });
+      }
+      
+      console.log(`Starting IGDB enrichment for ${unenrichedGames.length} games...`);
+      const enrichmentData = await igdbApi.batchEnrichGames(unenrichedGames);
+      
+      // Update games with enriched data
+      let updatedCount = 0;
+      for (const [gameId, enrichment] of enrichmentData.entries()) {
+        try {
+          await storage.updateGame(gameId, { 
+            ...enrichment, 
+            igdbEnriched: true 
+          });
+          updatedCount++;
+        } catch (error) {
+          console.error(`Failed to update game ${gameId}:`, error);
+        }
+      }
+      
+      res.json({ 
+        message: `IGDB enrichment completed: ${updatedCount} games updated`,
+        enriched: updatedCount,
+        total: games.length
+      });
+    } catch (error) {
+      console.error("Error enriching games with IGDB data:", error);
+      res.status(500).json({ message: "Failed to enrich games with IGDB data" });
+    }
+  });
+
   // Get detailed stats for charts
   app.get("/api/stats/charts", async (req, res) => {
     try {
