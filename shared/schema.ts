@@ -21,6 +21,8 @@ export const platforms = pgTable("platforms", {
   isConnected: boolean("is_connected").default(false),
   lastSync: timestamp("last_sync"),
   userId: varchar("user_id").references(() => users.id).notNull(),
+  username: text("username"),
+  steamId: text("steam_id"), // Store Steam ID separately for better data structure
 });
 
 export const games = pgTable("games", {

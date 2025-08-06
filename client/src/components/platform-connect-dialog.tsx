@@ -33,17 +33,12 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
 
   const connectMutation = useMutation({
     mutationFn: async (data: { name: string; apiKey?: string; username?: string; steamId?: string }) => {
-      // For Steam, combine API key and Steam ID in the expected format
-      let finalApiKey = data.apiKey;
-      if (data.name === "Steam" && data.apiKey && data.steamId) {
-        finalApiKey = `${data.apiKey}:${data.steamId}`;
-      }
-      
       return await apiRequest("/api/platforms", "POST", {
         name: data.name,
         isConnected: true,
-        apiKey: finalApiKey,
+        apiKey: data.apiKey,
         username: data.username,
+        steamId: data.steamId,
       });
     },
     onSuccess: () => {

@@ -10,7 +10,7 @@ export interface PlatformSyncResult {
 }
 
 export class PlatformSyncService {
-  async syncPlatform(platformId: string): Promise<PlatformSyncResult> {
+  async syncPlatform(platformId: string, userId: string): Promise<PlatformSyncResult> {
     const result: PlatformSyncResult = {
       success: true,
       gamesAdded: 0,
@@ -33,7 +33,9 @@ export class PlatformSyncService {
       }
 
       if (!platform) {
-        throw new Error(`Platform ${platformId} not found`);
+        result.success = false;
+        result.errors.push(`Platform ${platformId} not found`);
+        return result;
       }
 
       if (!platform.isConnected) {
@@ -44,7 +46,7 @@ export class PlatformSyncService {
       
       // Handle Steam with real API
       if (platform.name === "Steam" && platform.apiKey) {
-        return await this.syncSteamPlatform(platform);
+        return await this.syncSteamPlatform(platform, userId);
       }
 
       // For other platforms, use demo data
@@ -79,7 +81,7 @@ export class PlatformSyncService {
     return result;
   }
 
-  private async syncSteamPlatform(platform: any): Promise<PlatformSyncResult> {
+  private async syncSteamPlatform(platform: any, userId: string): Promise<PlatformSyncResult> {
     const result: PlatformSyncResult = {
       success: true,
       gamesAdded: 0,
@@ -88,13 +90,24 @@ export class PlatformSyncService {
     };
 
     try {
-      // Parse Steam configuration from apiKey field
-      // Format: "apiKey:steamId" or just apiKey (will use demo steamId)
-      const [apiKey, steamId] = platform.apiKey.split(':');
+      // Use Steam ID from database or parse from apiKey field  
+      let steamId = platform.steamId;
+      let apiKey = platform.apiKey;
+      
+      // Legacy support: if steamId not in database, try parsing from apiKey
+      if (!steamId && apiKey && apiKey.includes(':')) {
+        const [extractedApiKey, extractedSteamId] = apiKey.split(':');
+        apiKey = extractedApiKey;
+        steamId = extractedSteamId;
+      }
+      
+      if (!steamId) {
+        throw new Error('Steam ID ist erforderlich für die Steam-Integration');
+      }
       
       const steamConfig: SteamConfig = {
         apiKey: apiKey,
-        steamId: steamId || '76561198000000000' // Demo Steam ID if not provided
+        steamId: steamId
       };
 
       const steamAPI = new SteamAPI(steamConfig);
@@ -106,7 +119,7 @@ export class PlatformSyncService {
       }
 
       // Get existing games to avoid duplicates
-      const existingGames = await storage.getUserGames(platform.userId);
+      const existingGames = await storage.getUserGames(userId);
       const existingSteamGames = existingGames.filter(game => 
         game.platformId === platform.id || game.externalId?.startsWith('steam-')
       );
@@ -132,7 +145,7 @@ export class PlatformSyncService {
             lastPlayed: steamGame.lastPlayed,
             firstPlayed: steamGame.lastPlayed, // Approximate
             platformId: platform.id,
-            userId: platform.userId,
+            userId: userId,
           };
 
           if (existingGame) {
