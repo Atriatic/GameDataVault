@@ -1,5 +1,6 @@
 import { storage } from "./storage";
 import SteamAPI, { type SteamConfig } from "./steam-api";
+import BattleNetAPI, { type BattleNetConfig } from "./battlenet-api";
 import type { InsertGame, InsertGamingSession, Game } from "@shared/schema";
 
 export interface PlatformSyncResult {
@@ -47,6 +48,11 @@ export class PlatformSyncService {
       // Handle Steam with real API
       if (platform.name === "Steam" && platform.apiKey) {
         return await this.syncSteamPlatform(platform, userId);
+      }
+
+      // Handle Battle.net with real API
+      if (platform.name === "Battle.net" && platform.apiKey) {
+        return await this.syncBattleNetPlatform(platform, userId);
       }
 
       // For other platforms, use demo data
@@ -173,6 +179,106 @@ export class PlatformSyncService {
 
     } catch (error) {
       console.error('Steam sync error:', error);
+      result.success = false;
+      result.errors.push(error instanceof Error ? error.message : 'Unknown error');
+    }
+
+    return result;
+  }
+
+  private async syncBattleNetPlatform(platform: any, userId: string): Promise<PlatformSyncResult> {
+    const result: PlatformSyncResult = {
+      success: true,
+      gamesAdded: 0,
+      gamesUpdated: 0,
+      errors: []
+    };
+
+    try {
+      // Parse Battle.net configuration from apiKey field
+      // Format: "clientId:clientSecret" or just clientId (will use demo clientSecret)
+      let clientId = platform.apiKey;
+      let clientSecret = platform.username; // Store clientSecret in username field for now
+      
+      if (!clientSecret && platform.apiKey && platform.apiKey.includes(':')) {
+        const [extractedClientId, extractedClientSecret] = platform.apiKey.split(':');
+        clientId = extractedClientId;
+        clientSecret = extractedClientSecret;
+      }
+      
+      if (!clientId || !clientSecret) {
+        throw new Error('Battle.net Client ID und Client Secret sind erforderlich für die Battle.net-Integration');
+      }
+      
+      const battleNetConfig: BattleNetConfig = {
+        clientId: clientId,
+        clientSecret: clientSecret,
+        region: 'eu'
+      };
+
+      const battleNetAPI = new BattleNetAPI(battleNetConfig);
+
+      // Test connection first
+      const connectionTest = await battleNetAPI.testConnection();
+      if (!connectionTest) {
+        throw new Error('Failed to connect to Battle.net API. Please check your Client ID and Client Secret.');
+      }
+
+      // Get existing games to avoid duplicates
+      const existingGames = await storage.getUserGames(userId);
+      const existingBattleNetGames = existingGames.filter(game => 
+        game.platformId === platform.id || game.externalId?.startsWith('battlenet-')
+      );
+      
+      // Get popular Blizzard games (since Battle.net API doesn't provide full game library)
+      const battleNetGames = await battleNetAPI.getPopularBlizzardGames();
+      console.log(`Battle.net API returned ${battleNetGames.length} popular games`);
+      
+      for (const battleNetGame of battleNetGames) {
+        try {
+          // Check if game already exists (by external ID or name)
+          const existingGame = existingBattleNetGames.find(game => 
+            game.externalId === battleNetGame.appId || 
+            game.title === battleNetGame.title
+          );
+          
+          const gameData = {
+            externalId: battleNetGame.appId,
+            title: battleNetGame.title,
+            totalPlaytime: battleNetGame.playtimeMinutes,
+            achievements: battleNetGame.achievements,
+            coverImage: battleNetGame.coverImage,
+            lastPlayed: battleNetGame.lastPlayed,
+            firstPlayed: battleNetGame.lastPlayed,
+            platformId: platform.id,
+            userId: userId,
+          };
+
+          if (existingGame) {
+            // Update existing game with fresh Battle.net data
+            await storage.updateGame(existingGame.id, gameData);
+            console.log(`Updated game: ${battleNetGame.title}`);
+            result.gamesUpdated++;
+          } else {
+            // Create new game
+            await storage.createGame(gameData);
+            console.log(`Added new game: ${battleNetGame.title}`);
+            result.gamesAdded++;
+          }
+        } catch (error) {
+          console.error(`Error processing Battle.net game ${battleNetGame.title}:`, error);
+          result.errors.push(`Failed to process game: ${battleNetGame.title}`);
+        }
+      }
+
+      await storage.updatePlatform(platform.id, {
+        lastSync: new Date(),
+      });
+
+      console.log(`Battle.net sync completed: ${result.gamesAdded} games added`);
+
+    } catch (error) {
+      console.error('Battle.net sync error:', error);
       result.success = false;
       result.errors.push(error instanceof Error ? error.message : 'Unknown error');
     }

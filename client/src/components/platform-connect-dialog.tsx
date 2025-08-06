@@ -99,6 +99,26 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
       }
     }
 
+    // Battle.net-specific validation
+    if (selectedPlatform === "Battle.net") {
+      if (!apiKey) {
+        toast({
+          title: "Battle.net Client ID erforderlich",
+          description: "Bitte gib deine Battle.net Client ID ein.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!username) {
+        toast({
+          title: "Battle.net Client Secret erforderlich",
+          description: "Bitte gib dein Battle.net Client Secret ein.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     connectMutation.mutate({
       name: selectedPlatform,
       apiKey: apiKey || undefined,
@@ -169,16 +189,17 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
               <div className="space-y-2">
                 <Label htmlFor="username" className="text-white">
                   {selectedPlatform === "PlayStation" && "PSN ID"}
-                  {selectedPlatform === "Battle.net" && "BattleTag"}
+                  {selectedPlatform === "Battle.net" && "Client Secret"}
                   {selectedPlatform === "EA Origin" && "Origin ID"}
                   {selectedPlatform === "Steam" && "Steam Profilname"}
                   {!["PlayStation", "Battle.net", "EA Origin", "Steam"].includes(selectedPlatform) && "Benutzername"}
                 </Label>
                 <Input
                   id="username"
+                  type={selectedPlatform === "Battle.net" ? "password" : "text"}
                   placeholder={
                     selectedPlatform === "PlayStation" ? "MeineID#1234" :
-                    selectedPlatform === "Battle.net" ? "MeinName#1234" :
+                    selectedPlatform === "Battle.net" ? "Battle.net Client Secret" :
                     selectedPlatform === "EA Origin" ? "MeineOriginID" :
                     selectedPlatform === "Steam" ? "Dein Steam Profilname" :
                     "Benutzername"
@@ -211,7 +232,9 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
 
               <div className="space-y-2">
                 <Label htmlFor="apiKey" className="text-white">
-                  {selectedPlatform === "Steam" ? "Steam Web API Key" : "API Key (optional)"}
+                  {selectedPlatform === "Steam" ? "Steam Web API Key" : 
+                   selectedPlatform === "Battle.net" ? "Battle.net Client ID" : 
+                   "API Key (optional)"}
                 </Label>
                 <Input
                   id="apiKey"
@@ -219,6 +242,8 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                   placeholder={
                     selectedPlatform === "Steam" ? 
                     "Steam Web API Key von steamcommunity.com/dev/apikey" :
+                    selectedPlatform === "Battle.net" ?
+                    "Battle.net Client ID von develop.battle.net" :
                     "API-Schlüssel für erweiterte Features"
                   }
                   value={apiKey}
@@ -229,6 +254,8 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                 <p className="text-xs text-[var(--steam-light)] opacity-75">
                   {selectedPlatform === "Steam" ? 
                     "Erforderlich für Steam-Integration. Besuche steamcommunity.com/dev/apikey" :
+                    selectedPlatform === "Battle.net" ?
+                    "Erforderlich für Battle.net-Integration. Erstelle eine App auf develop.battle.net" :
                     "Für Demo-Zwecke werden Beispieldaten verwendet"
                   }
                 </p>
