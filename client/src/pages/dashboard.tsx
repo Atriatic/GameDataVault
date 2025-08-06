@@ -9,24 +9,54 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import type { Platform, GameRating, Game, GamingSession } from "@shared/schema";
+
+interface Stats {
+  totalGames: number;
+  totalPlaytime: number;
+  totalAchievements: number;
+  averageRating: number;
+}
+
+interface Memory {
+  gaming_sessions: {
+    duration: number;
+    achievementsEarned: number;
+  };
+  games: {
+    title: string;
+  };
+  yearsAgo: number;
+  date: string;
+}
+
+interface TopRatedGame {
+  game_ratings: {
+    rating: string;
+  };
+  games: {
+    title: string;
+    totalPlaytime: number;
+  };
+}
 
 export default function Dashboard() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();
 
-  const { data: stats, refetch: refetchStats } = useQuery({
+  const { data: stats, refetch: refetchStats } = useQuery<Stats>({
     queryKey: ["/api/stats"],
   });
 
-  const { data: platforms, refetch: refetchPlatforms } = useQuery({
+  const { data: platforms, refetch: refetchPlatforms } = useQuery<Platform[]>({
     queryKey: ["/api/platforms"],
   });
 
-  const { data: memories, refetch: refetchMemories } = useQuery({
+  const { data: memories, refetch: refetchMemories } = useQuery<Memory[]>({
     queryKey: ["/api/memories"],
   });
 
-  const { data: topRated, refetch: refetchTopRated } = useQuery({
+  const { data: topRated, refetch: refetchTopRated } = useQuery<TopRatedGame[]>({
     queryKey: ["/api/games/top-rated"],
   });
 
