@@ -1,12 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/sidebar";
 import PlatformStatus from "@/components/platform-status";
-import { Platform } from "@shared/schema";
+import { Platform, Game } from "@shared/schema";
 
 export default function Platforms() {
-  const { data: platforms, isLoading } = useQuery<Platform[]>({
+  const { data: platforms, isLoading: platformsLoading } = useQuery<Platform[]>({
     queryKey: ["/api/platforms"],
   });
+
+  const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
+    queryKey: ["/api/games"],
+  });
+
+  const isLoading = platformsLoading || gamesLoading;
 
   return (
     <div className="min-h-screen bg-[var(--deep-dark)] flex">
@@ -47,6 +53,7 @@ export default function Platforms() {
                         <h3 className="text-white font-medium">{platform.name}</h3>
                         <p className="text-[var(--steam-light)] text-sm opacity-75">
                           {platform.isConnected ? "Verbunden" : "Nicht verbunden"} • 
+                          {games ? `${games.filter(g => g.platformId === platform.id).length} Spiele` : "0 Spiele"} • 
                           {platform.lastSync 
                             ? ` Letzte Sync: ${new Date(platform.lastSync).toLocaleDateString('de-DE')}`
                             : " Noch nicht synchronisiert"}

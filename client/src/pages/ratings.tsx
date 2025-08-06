@@ -1,11 +1,19 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/sidebar";
 import GameRatingDialog from "@/components/game-rating-dialog";
-import StarRating from "@/components/ui/star-rating";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Heart, Search, Star, Edit } from "lucide-react";
 import { Game, GameRating } from "@shared/schema";
 
 export default function Ratings() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [ratingFilter, setRatingFilter] = useState("all");
+  const [favoriteFilter, setFavoriteFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("rating");
+
   const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
     queryKey: ["/api/games"],
   });
@@ -15,6 +23,52 @@ export default function Ratings() {
   });
 
   const isLoading = gamesLoading || ratingsLoading;
+
+  // Filter and sort games
+  const filteredGames = games?.filter(game => {
+    const matchesSearch = game.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const gameRating = topRatedGames?.find(r => r.id === game.id)?.rating;
+    
+    let matchesRating = true;
+    if (ratingFilter === "rated") {
+      matchesRating = !!gameRating;
+    } else if (ratingFilter === "unrated") {
+      matchesRating = !gameRating;
+    } else if (ratingFilter !== "all") {
+      const minRating = parseInt(ratingFilter);
+      matchesRating = gameRating && gameRating.rating >= minRating;
+    }
+
+    let matchesFavorite = true;
+    if (favoriteFilter === "favorites") {
+      matchesFavorite = gameRating?.isFavorite === true;
+    }
+
+    return matchesSearch && matchesRating && matchesFavorite;
+  }) || [];
+
+  const sortedGames = [...filteredGames].sort((a, b) => {
+    const aRating = topRatedGames?.find(r => r.id === a.id)?.rating;
+    const bRating = topRatedGames?.find(r => r.id === b.id)?.rating;
+
+    if (sortBy === "rating") {
+      return (bRating?.rating || 0) - (aRating?.rating || 0);
+    } else if (sortBy === "playtime") {
+      return (b.totalPlaytime || 0) - (a.totalPlaytime || 0);
+    } else if (sortBy === "name") {
+      return a.title.localeCompare(b.title);
+    }
+    return 0;
+  });
+
+  const renderRating = (rating: number) => {
+    return (
+      <div className="flex items-center space-x-1">
+        <Star className="w-4 h-4 text-yellow-400 fill-current" />
+        <span className="text-white font-medium">{rating}/10</span>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[var(--deep-dark)] flex">
@@ -26,7 +80,7 @@ export default function Ratings() {
               Spiele-Bewertungen
             </h1>
             <p className="text-[var(--steam-light)] opacity-75" data-testid="text-page-description">
-              Bewerte deine Spiele und teile deine Erfahrungen
+              Bewerte deine Spiele von 0-10 und setze Favoriten
             </p>
           </div>
 
@@ -37,14 +91,71 @@ export default function Ratings() {
             </div>
           ) : (
             <div className="space-y-8">
-              {/* Top bewertete Spiele */}
-              {topRatedGames && topRatedGames.length > 0 && (
-                <section>
-                  <h2 className="text-xl font-semibold text-white mb-4">
-                    Deine Top-bewerteten Spiele
+              {/* Filter Controls */}
+              <section className="gaming-card p-6">
+                <h2 className="text-xl font-semibold text-white mb-4">Filter & Suche</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--steam-light)] w-4 h-4" />
+                    <Input
+                      placeholder="Spiele suchen..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
+                      data-testid="input-search-games"
+                    />
+                  </div>
+                  
+                  <Select value={ratingFilter} onValueChange={setRatingFilter}>
+                    <SelectTrigger className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white" data-testid="select-rating-filter">
+                      <SelectValue placeholder="Bewertung filtern" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)]">
+                      <SelectItem value="all">Alle Bewertungen</SelectItem>
+                      <SelectItem value="rated">Nur bewertete</SelectItem>
+                      <SelectItem value="unrated">Unbewertete</SelectItem>
+                      <SelectItem value="8">8+ Sterne</SelectItem>
+                      <SelectItem value="6">6+ Sterne</SelectItem>
+                      <SelectItem value="4">4+ Sterne</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <Select value={favoriteFilter} onValueChange={setFavoriteFilter}>
+                    <SelectTrigger className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white" data-testid="select-favorite-filter">
+                      <SelectValue placeholder="Favoriten" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)]">
+                      <SelectItem value="all">Alle Spiele</SelectItem>
+                      <SelectItem value="favorites">Nur Favoriten</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white" data-testid="select-sort">
+                      <SelectValue placeholder="Sortieren nach" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[var(--deep-dark)] border-[var(--steam-medium)]">
+                      <SelectItem value="rating">Bewertung</SelectItem>
+                      <SelectItem value="playtime">Spielzeit</SelectItem>
+                      <SelectItem value="name">Name</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </section>
+
+              {/* Games List */}
+              <section>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold text-white">
+                    Spiele ({sortedGames.length})
                   </h2>
-                  <div className="grid gap-4">
-                    {topRatedGames.map((game) => (
+                  <GameRatingDialog gameId="" gameTitle="" />
+                </div>
+                
+                <div className="grid gap-4">
+                  {sortedGames.map((game) => {
+                    const gameRating = topRatedGames?.find(r => r.id === game.id)?.rating;
+                    return (
                       <div key={game.id} className="gaming-card p-6">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-4">
@@ -60,102 +171,52 @@ export default function Ratings() {
                               )}
                             </div>
                             <div>
-                              <h3 className="text-white font-semibold">{game.title}</h3>
-                              <div className="flex items-center space-x-2 mt-1">
-                                <StarRating
-                                  rating={game.rating?.rating || 0}
-                                  readonly
-                                  size="sm"
-                                />
+                              <div className="flex items-center space-x-2">
+                                <h3 className="text-white font-semibold">{game.title}</h3>
+                                {gameRating?.isFavorite && (
+                                  <Heart className="w-4 h-4 text-red-500 fill-current" />
+                                )}
+                              </div>
+                              <div className="flex items-center space-x-4 mt-1">
+                                {gameRating ? (
+                                  renderRating(gameRating.rating)
+                                ) : (
+                                  <span className="text-[var(--steam-light)] text-sm">Noch nicht bewertet</span>
+                                )}
                                 <span className="text-[var(--steam-light)] text-sm">
                                   {Math.floor((game.totalPlaytime || 0) / 60)} Stunden gespielt
                                 </span>
                               </div>
-                              {game.rating?.review && (
-                                <p className="text-[var(--steam-light)] text-sm mt-2 opacity-75">
-                                  "{game.rating.review}"
-                                </p>
+                              {gameRating?.review && (
+                                <p className="text-[var(--steam-light)] text-sm mt-2 opacity-75">{gameRating.review}</p>
                               )}
                             </div>
                           </div>
-                          <GameRatingDialog
-                            gameId={game.id}
-                            gameTitle={game.title}
-                            currentRating={game.rating?.rating || 0}
-                            currentReview={game.rating?.review || ""}
-                          >
+                          <div className="flex items-center space-x-2">
                             <Button
-                              variant="outline"
                               size="sm"
-                              className="bg-transparent border-[var(--steam-medium)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]"
+                              variant="outline"
+                              className="border-[var(--steam-blue)] text-[var(--steam-blue)] hover:bg-[var(--steam-blue)] hover:text-white"
+                              data-testid={`button-rate-${game.id}`}
                             >
-                              Bearbeiten
+                              <Edit className="w-4 h-4 mr-1" />
+                              {gameRating ? 'Bewertung ändern' : 'Bewerten'}
                             </Button>
-                          </GameRatingDialog>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* Alle Spiele */}
-              {games && games.length > 0 && (
-                <section>
-                  <h2 className="text-xl font-semibold text-white mb-4">
-                    Alle deine Spiele
-                  </h2>
-                  <div className="grid gap-4">
-                    {games.map((game) => (
-                      <div key={game.id} className="gaming-card p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-12 h-12 bg-gray-600 rounded-lg flex items-center justify-center">
-                              {game.coverImage ? (
-                                <img 
-                                  src={game.coverImage} 
-                                  alt={game.title}
-                                  className="w-full h-full object-cover rounded-lg"
-                                />
-                              ) : (
-                                <span className="text-xl">🎮</span>
-                              )}
-                            </div>
-                            <div>
-                              <h3 className="text-white font-medium">{game.title}</h3>
-                              <p className="text-[var(--steam-light)] text-sm opacity-75">
-                                {Math.floor((game.totalPlaytime || 0) / 60)} Stunden gespielt
-                              </p>
-                            </div>
                           </div>
-                          <GameRatingDialog
-                            gameId={game.id}
-                            gameTitle={game.title}
-                          >
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="bg-transparent border-[var(--steam-medium)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]"
-                            >
-                              Bewerten
-                            </Button>
-                          </GameRatingDialog>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {(!games || games.length === 0) && (
-                <div className="gaming-card p-8 text-center">
-                  <div className="text-4xl mb-4">⭐</div>
-                  <h3 className="text-white font-semibold mb-2">Noch keine Spiele zum Bewerten</h3>
-                  <p className="text-[var(--steam-light)] opacity-75 mb-4">
-                    Verbinde deine Gaming-Plattformen und synchronisiere deine Spiele, um sie bewerten zu können.
-                  </p>
+                    );
+                  })}
                 </div>
-              )}
+                
+                {sortedGames.length === 0 && (
+                  <div className="gaming-card p-8 text-center">
+                    <p className="text-[var(--steam-light)]">
+                      Keine Spiele gefunden. Probiere andere Filter.
+                    </p>
+                  </div>
+                )}
+              </section>
             </div>
           )}
         </div>

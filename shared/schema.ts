@@ -42,9 +42,11 @@ export const gameRatings = pgTable("game_ratings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   gameId: varchar("game_id").references(() => games.id).notNull(),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  rating: decimal("rating", { precision: 2, scale: 1 }).notNull(), // 1.0 to 5.0
+  rating: integer("rating").notNull(), // 0-10 rating scale
   review: text("review"),
+  isFavorite: boolean("is_favorite").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const gamingSessions = pgTable("gaming_sessions", {

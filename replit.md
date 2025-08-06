@@ -28,7 +28,7 @@ Preferred communication style: Simple, everyday language.
 - Platform sync functionality with duplicate prevention for Battle.net games
 - Native fetch API usage (Node.js 18+) instead of external dependencies
 
-**Enhanced API Data Extraction (Latest):**
+**Enhanced API Data Extraction:**
 - Extended Steam API to extract achievement data for games with significant playtime (>30 minutes)
 - Added comprehensive Steam achievement tracking with getPlayerAchievements endpoint
 - Enhanced Battle.net games with realistic playtime estimates and achievement counts
@@ -37,6 +37,16 @@ Preferred communication style: Simple, everyday language.
 - Database now contains detailed playtime information: 137 games, 274,427 total minutes (4,574 hours)
 - Steam: 132 games with 252,234 minutes playtime from authentic API
 - Battle.net: 5 games with 22,193 minutes estimated playtime with achievement data
+
+**UI/UX Enhancements (Latest):**
+- Enhanced sidebar with black text for active navigation items (improved visibility)
+- Added game counts to platform pages showing number of games per platform
+- Upgraded rating system from 1-5 to 0-10 scale with favorites functionality
+- Added comprehensive filter system for ratings page (search, rating level, favorites, sorting)
+- Enhanced stats page with Top 10 bestbewertete Spiele and Top 10 meiste Spielzeit sections
+- Added platform-specific statistics showing game counts and total playtime per platform
+- Updated database schema to support isFavorite boolean field and 0-10 integer rating scale
+- Implemented advanced filtering and search capabilities across multiple pages
 
 ## System Architecture
 

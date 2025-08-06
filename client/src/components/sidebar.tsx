@@ -39,7 +39,7 @@ export default function Sidebar() {
                 href={item.path}
                 className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
                   item.active
-                    ? "bg-[var(--steam-blue)] bg-opacity-20 text-[var(--steam-blue)] border-l-4 border-[var(--steam-blue)]"
+                    ? "bg-[var(--steam-blue)] bg-opacity-30 text-black font-semibold border-l-4 border-[var(--steam-blue)]"
                     : "text-[var(--steam-light)] hover:bg-[var(--steam-medium)] hover:text-white"
                 }`}
                 data-testid={`link-nav-${item.label.toLowerCase()}`}
