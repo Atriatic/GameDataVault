@@ -6,33 +6,140 @@ import { z } from "zod";
 // Import platform sync service - will be dynamically imported
 // import { platformSyncService } from "./platform-sync";
 
-// Demo Nintendo games data
-const getNintendoDemoGames = () => [
-  {
-    id: "nintendo_zelda_botw",
-    title: "The Legend of Zelda: Breath of the Wild",
-    playtime: 12480, // 208 hours
-    achievements: 76,
-    coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000025/7137262b5a64d921e193653f8aa0b722925abc5680380ca0e18a5cfd91697f58",
-    lastPlayed: new Date(Date.now() - 24 * 60 * 60 * 1000), // yesterday
-  },
-  {
-    id: "nintendo_mario_odyssey", 
-    title: "Super Mario Odyssey",
-    playtime: 4560, // 76 hours
-    achievements: 42,
-    coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000054/a28ac5c5e75c5074c1ed04f83d5b6b789d64dc5ee23eb7a1e46f9f78ce8f61e1",
-    lastPlayed: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
-  },
-  {
-    id: "nintendo_splatoon3",
-    title: "Splatoon 3", 
-    playtime: 1680, // 28 hours
-    achievements: 23,
-    coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000449/776b85bb5a8e50b368c83fd5e54b2ab3e88d46c34ec4f26346e9b8cc39e8b5d5",
-    lastPlayed: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
-  }
-];
+// Demo platform games data
+const getPlatformDemoGames = (platform: string) => {
+  const gameLibraries: Record<string, Array<{
+    id: string;
+    title: string;
+    playtime: number;
+    achievements: number;
+    coverImage: string;
+    lastPlayed: Date;
+  }>> = {
+    nintendo: [
+      {
+        id: "nintendo_zelda_botw",
+        title: "The Legend of Zelda: Breath of the Wild",
+        playtime: 12480, // 208 hours
+        achievements: 76,
+        coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000025/7137262b5a64d921e193653f8aa0b722925abc5680380ca0e18a5cfd91697f58",
+        lastPlayed: new Date(Date.now() - 24 * 60 * 60 * 1000), // yesterday
+      },
+      {
+        id: "nintendo_mario_odyssey", 
+        title: "Super Mario Odyssey",
+        playtime: 4560, // 76 hours
+        achievements: 42,
+        coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000054/a28ac5c5e75c5074c1ed04f83d5b6b789d64dc5ee23eb7a1e46f9f78ce8f61e1",
+        lastPlayed: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
+      },
+      {
+        id: "nintendo_splatoon3",
+        title: "Splatoon 3", 
+        playtime: 1680, // 28 hours
+        achievements: 23,
+        coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000449/776b85bb5a8e50b368c83fd5e54b2ab3e88d46c34ec4f26346e9b8cc39e8b5d5",
+        lastPlayed: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
+      }
+    ],
+    psn: [
+      {
+        id: "psn_god_of_war",
+        title: "God of War (2018)",
+        playtime: 8760, // 146 hours
+        achievements: 57,
+        coverImage: "https://image.api.playstation.com/vulcan/img/rnd/202010/2618/Y02ljdBodKFBiziorYgqftLE.jpg",
+        lastPlayed: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
+      },
+      {
+        id: "psn_spider_man",
+        title: "Marvel's Spider-Man",
+        playtime: 5940, // 99 hours
+        achievements: 41,
+        coverImage: "https://image.api.playstation.com/vulcan/ap/rnd/202208/0921/dR9KJAKDW2izPbptHQr6kQ3s.png",
+        lastPlayed: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), // 5 days ago
+      },
+      {
+        id: "psn_last_of_us_2",
+        title: "The Last of Us Part II",
+        playtime: 3720, // 62 hours
+        achievements: 34,
+        coverImage: "https://image.api.playstation.com/vulcan/img/rnd/202010/2618/jqbhXjUybwnSNe0YJQTdHOmn.jpg",
+        lastPlayed: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), // 10 days ago
+      },
+      {
+        id: "psn_horizon_zero_dawn",
+        title: "Horizon Zero Dawn",
+        playtime: 6600, // 110 hours
+        achievements: 48,
+        coverImage: "https://image.api.playstation.com/vulcan/img/rnd/202010/2618/GbCw2RFahxWqqwlwfLXnbktf.jpg",
+        lastPlayed: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000), // 14 days ago
+      }
+    ],
+    battlenet: [
+      {
+        id: "battlenet_overwatch_2",
+        title: "Overwatch 2",
+        playtime: 15600, // 260 hours
+        achievements: 89,
+        coverImage: "https://blz-contentstack-images.akamaized.net/v3/assets/blt9c12f249ac15c7ec/blt1a87211b2167a395/634f9db7ac15c7ec76f9b5b0/OW2_Logo_Lockup_Full-Color_Dark-Bkgd.png",
+        lastPlayed: new Date(Date.now() - 12 * 60 * 60 * 1000), // 12 hours ago
+      },
+      {
+        id: "battlenet_diablo_4",
+        title: "Diablo IV",
+        playtime: 7200, // 120 hours
+        achievements: 52,
+        coverImage: "https://blz-contentstack-images.akamaized.net/v3/assets/blt9c12f249ac15c7ec/blt4c8e353599b4cedc/637f42e9ac15c7ec76f9a9c8/D4_Logo_Final_Lockup_Red_RGB.png",
+        lastPlayed: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
+      },
+      {
+        id: "battlenet_wow",
+        title: "World of Warcraft",
+        playtime: 25200, // 420 hours
+        achievements: 156,
+        coverImage: "https://blz-contentstack-images.akamaized.net/v3/assets/blt9c12f249ac15c7ec/blt0e563917f6b52a4c/637f42e9ac15c7ec76f9a9ca/WoW_Logo_Final_Lockup_Blue_RGB.png",
+        lastPlayed: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000), // 6 days ago
+      }
+    ],
+    origin: [
+      {
+        id: "origin_apex_legends",
+        title: "Apex Legends",
+        playtime: 18900, // 315 hours
+        achievements: 73,
+        coverImage: "https://media.contentapi.ea.com/content/dam/apex-legends/images/2019/01/apex-logo-white.png",
+        lastPlayed: new Date(Date.now() - 6 * 60 * 60 * 1000), // 6 hours ago
+      },
+      {
+        id: "origin_battlefield_2042",
+        title: "Battlefield 2042",
+        playtime: 4320, // 72 hours
+        achievements: 28,
+        coverImage: "https://media.contentapi.ea.com/content/dam/battlefield/battlefield-2042/images/2021/06/bf-2042-logo-wide-white.png",
+        lastPlayed: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), // 4 days ago
+      },
+      {
+        id: "origin_fifa_24",
+        title: "EA SPORTS FC 24",
+        playtime: 9600, // 160 hours
+        achievements: 64,
+        coverImage: "https://media.contentapi.ea.com/content/dam/ea-sports-fc/fc24/images/2023/05/fc24-logo-horiz-white.png",
+        lastPlayed: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000), // 8 days ago
+      },
+      {
+        id: "origin_mass_effect",
+        title: "Mass Effect Legendary Edition",
+        playtime: 12000, // 200 hours
+        achievements: 91,
+        coverImage: "https://media.contentapi.ea.com/content/dam/mass-effect/images/2021/01/me-legendary-edition-logo-white.png",
+        lastPlayed: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000), // 21 days ago
+      }
+    ]
+  };
+  
+  return gameLibraries[platform.toLowerCase()] || [];
+};
 
 // Function to generate gaming sessions for demo
 const generateGamingSessions = (gameId: string, gameTitle: string) => {
@@ -272,11 +379,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let syncCount = 0;
       
       try {
-        if (platform.name.toLowerCase() === "nintendo") {
-          // Sync Nintendo demo data
-          const nintendoGames = getNintendoDemoGames();
-          
-          for (const gameData of nintendoGames) {
+        const platformName = platform.name.toLowerCase();
+        
+        // Get demo games for the platform
+        let platformGames = [];
+        if (["nintendo", "psn", "playstation", "battlenet", "battle.net", "origin", "ea"].includes(platformName)) {
+          const platformKey = platformName === "playstation" ? "psn" : 
+                             platformName === "battle.net" ? "battlenet" :
+                             platformName === "ea" ? "origin" : 
+                             platformName;
+          platformGames = getPlatformDemoGames(platformKey);
+        }
+        
+        if (platformGames.length > 0) {
+          // Sync platform demo data
+          for (const gameData of platformGames) {
             // Check if game already exists
             const existingGames = await storage.getUserGames(demoUser.id);
             const existingGame = existingGames.find(g => g.externalId === gameData.id);
@@ -318,10 +435,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
           
-          syncCount = nintendoGames.length;
+          syncCount = platformGames.length;
         } else if (platform.name.toLowerCase() === "steam") {
           return res.status(400).json({ 
             message: "Steam sync requires API integration - feature coming soon" 
+          });
+        } else {
+          return res.status(400).json({ 
+            message: `${platform.name} integration coming soon` 
           });
         }
         

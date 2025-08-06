@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Plus, Gamepad2, Key, User } from "lucide-react";
+import { GamepadIcon } from "lucide-react";
 
 interface PlatformConnectDialogProps {
   children: React.ReactNode;
@@ -15,27 +16,33 @@ interface PlatformConnectDialogProps {
 export default function PlatformConnectDialog({ children }: PlatformConnectDialogProps) {
   const [open, setOpen] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<string>("");
-  const [steamApiKey, setSteamApiKey] = useState("");
-  const [steamId, setSteamId] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [username, setUsername] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const availablePlatforms = [
+    { value: "Nintendo", label: "Nintendo Switch", icon: "🎮", requiresAuth: false },
+    { value: "PlayStation", label: "PlayStation Network", icon: "🎮", requiresAuth: true },
+    { value: "Battle.net", label: "Battle.net", icon: "🌐", requiresAuth: true },
+    { value: "EA Origin", label: "EA Origin / EA Play", icon: "🔥", requiresAuth: true },
+    { value: "Steam", label: "Steam (Coming Soon)", icon: "🎮", requiresAuth: true, disabled: true },
+    { value: "Xbox", label: "Xbox Live (Coming Soon)", icon: "🎮", requiresAuth: true, disabled: true },
+  ];
+
   const connectMutation = useMutation({
-    mutationFn: async (data: { platform: string; apiKey?: string; steamId?: string }) => {
-      if (data.platform === "nintendo") {
-        return await apiRequest("/api/platforms/nintendo/connect", "POST");
-      } else if (data.platform === "steam") {
-        return await apiRequest("/api/platforms/steam/connect", "POST", { 
-          apiKey: data.apiKey, 
-          steamId: data.steamId 
-        });
-      }
-      throw new Error("Unsupported platform");
+    mutationFn: async (data: { name: string; apiKey?: string; username?: string }) => {
+      return await apiRequest("/api/platforms", "POST", {
+        name: data.name,
+        isConnected: true,
+        apiKey: data.apiKey,
+        username: data.username,
+      });
     },
-    onSuccess: (data, variables) => {
+    onSuccess: () => {
       toast({
         title: "Plattform verbunden",
-        description: `${variables.platform} wurde erfolgreich verbunden.`,
+        description: `${selectedPlatform} wurde erfolgreich hinzugefügt.`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/platforms"] });
       setOpen(false);
@@ -44,194 +51,166 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
     onError: (error: any) => {
       toast({
         title: "Verbindung fehlgeschlagen",
-        description: error.message || "Fehler beim Verbinden der Plattform.",
+        description: error.message || "Die Plattform konnte nicht verbunden werden.",
         variant: "destructive",
       });
     },
   });
 
-  const resetForm = () => {
-    setSelectedPlatform("");
-    setSteamApiKey("");
-    setSteamId("");
+  const handleConnect = () => {
+    if (!selectedPlatform) {
+      toast({
+        title: "Plattform erforderlich",
+        description: "Bitte wähle eine Gaming-Plattform aus.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const platform = availablePlatforms.find(p => p.value === selectedPlatform);
+    if (platform?.requiresAuth && !username) {
+      toast({
+        title: "Benutzername erforderlich",
+        description: "Bitte gib deinen Benutzername/ID für diese Plattform an.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    connectMutation.mutate({
+      name: selectedPlatform,
+      apiKey: apiKey || undefined,
+      username: username || undefined,
+    });
   };
 
-  const handleConnect = () => {
-    if (selectedPlatform === "steam") {
-      if (!steamApiKey || !steamId) {
-        toast({
-          title: "Fehlende Daten",
-          description: "Steam API Key und Steam ID sind erforderlich.",
-          variant: "destructive",
-        });
-        return;
-      }
-      connectMutation.mutate({ platform: "steam", apiKey: steamApiKey, steamId: steamId });
-    } else if (selectedPlatform === "nintendo") {
-      connectMutation.mutate({ platform: "nintendo" });
+  const resetForm = () => {
+    setSelectedPlatform("");
+    setApiKey("");
+    setUsername("");
+  };
+
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen);
+    if (!newOpen) {
+      resetForm();
     }
   };
 
-  const platforms = [
-    {
-      id: "nintendo",
-      name: "Nintendo Switch",
-      icon: "🎮",
-      color: "#ff6b35",
-      description: "Verbinde deine Nintendo Switch Gaming-Daten",
-      requiresAuth: false,
-    },
-    {
-      id: "steam",
-      name: "Steam",
-      icon: "🎮",
-      color: "var(--steam-blue)",
-      description: "Verbinde deine Steam-Bibliothek",
-      requiresAuth: true,
-    },
-  ];
+  const selectedPlatformData = availablePlatforms.find(p => p.value === selectedPlatform);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md bg-[var(--card-bg)] border-[var(--steam-medium)]">
         <DialogHeader>
           <DialogTitle className="text-white flex items-center space-x-2">
-            <Plus className="w-5 h-5" />
-            <span>Plattform verbinden</span>
+            <GamepadIcon className="w-5 h-5 text-[var(--steam-blue)]" />
+            <span>Gaming-Plattform verbinden</span>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {!selectedPlatform ? (
-            <div className="space-y-3">
-              <p className="text-[var(--steam-light)] text-sm">
-                Wähle eine Gaming-Plattform aus, um deine Spieledaten zu importieren:
-              </p>
-              
-              {platforms.map((platform) => (
-                <button
-                  key={platform.id}
-                  onClick={() => setSelectedPlatform(platform.id)}
-                  className="w-full p-4 bg-[var(--deep-dark)] border border-[var(--steam-medium)] rounded-lg hover:border-[var(--steam-blue)] transition-colors text-left"
-                  data-testid={`button-select-${platform.id}`}
-                >
-                  <div className="flex items-center space-x-3">
-                    <span className="text-2xl" style={{ color: platform.color }}>
-                      {platform.icon}
-                    </span>
-                    <div>
-                      <h3 className="text-white font-medium">{platform.name}</h3>
-                      <p className="text-[var(--steam-light)] text-xs opacity-75">
-                        {platform.description}
-                      </p>
+        <div className="space-y-6">
+          {/* Platform Selection */}
+          <div className="space-y-3">
+            <Label className="text-white">Gaming-Plattform</Label>
+            <Select value={selectedPlatform} onValueChange={setSelectedPlatform}>
+              <SelectTrigger className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white">
+                <SelectValue placeholder="Wähle eine Plattform..." />
+              </SelectTrigger>
+              <SelectContent className="bg-[var(--card-bg)] border-[var(--steam-medium)]">
+                {availablePlatforms.map((platform) => (
+                  <SelectItem
+                    key={platform.value}
+                    value={platform.value}
+                    disabled={platform.disabled}
+                    className="text-white hover:bg-[var(--steam-blue)] focus:bg-[var(--steam-blue)]"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <span>{platform.icon}</span>
+                      <span>{platform.label}</span>
+                      {platform.disabled && <span className="text-xs opacity-50">(Bald)</span>}
                     </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : (
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Platform-specific fields */}
+          {selectedPlatformData?.requiresAuth && (
             <div className="space-y-4">
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedPlatform("")}
-                  className="text-[var(--steam-light)]"
-                  data-testid="button-back"
-                >
-                  ← Zurück
-                </Button>
+              <div className="space-y-2">
+                <Label htmlFor="username" className="text-white">
+                  {selectedPlatform === "PlayStation" && "PSN ID"}
+                  {selectedPlatform === "Battle.net" && "BattleTag"}
+                  {selectedPlatform === "EA Origin" && "Origin ID"}
+                  {!["PlayStation", "Battle.net", "EA Origin"].includes(selectedPlatform) && "Benutzername"}
+                </Label>
+                <Input
+                  id="username"
+                  placeholder={
+                    selectedPlatform === "PlayStation" ? "MeineID#1234" :
+                    selectedPlatform === "Battle.net" ? "MeinName#1234" :
+                    selectedPlatform === "EA Origin" ? "MeineOriginID" :
+                    "Benutzername"
+                  }
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
+                  data-testid="input-username"
+                />
               </div>
 
-              {selectedPlatform === "steam" && (
-                <div className="space-y-4">
-                  <div className="p-4 bg-blue-500 bg-opacity-10 border border-blue-500 border-opacity-20 rounded-lg">
-                    <h3 className="text-white font-medium mb-2 flex items-center space-x-2">
-                      <Key className="w-4 h-4" />
-                      <span>Steam API Einrichtung</span>
-                    </h3>
-                    <p className="text-[var(--steam-light)] text-sm mb-3">
-                      Um deine Steam-Daten abzurufen, benötigst du einen Steam Web API Key:
-                    </p>
-                    <ol className="text-[var(--steam-light)] text-xs space-y-1 mb-3">
-                      <li>1. Gehe zu <span className="text-[var(--steam-blue)]">steamcommunity.com/dev/apikey</span></li>
-                      <li>2. Erstelle einen neuen API Key</li>
-                      <li>3. Kopiere deinen Steam ID (Zahlen aus deiner Profil-URL)</li>
-                    </ol>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div>
-                      <Label htmlFor="steam-api-key" className="text-white">
-                        Steam Web API Key
-                      </Label>
-                      <Input
-                        id="steam-api-key"
-                        type="password"
-                        placeholder="Dein Steam Web API Key"
-                        value={steamApiKey}
-                        onChange={(e) => setSteamApiKey(e.target.value)}
-                        className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
-                        data-testid="input-steam-api-key"
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="steam-id" className="text-white">
-                        Steam ID
-                      </Label>
-                      <Input
-                        id="steam-id"
-                        type="text"
-                        placeholder="z.B. 76561198012345678"
-                        value={steamId}
-                        onChange={(e) => setSteamId(e.target.value)}
-                        className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
-                        data-testid="input-steam-id"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {selectedPlatform === "nintendo" && (
-                <div className="space-y-4">
-                  <div className="p-4 bg-orange-500 bg-opacity-10 border border-orange-500 border-opacity-20 rounded-lg">
-                    <h3 className="text-white font-medium mb-2 flex items-center space-x-2">
-                      <Gamepad2 className="w-4 h-4" />
-                      <span>Nintendo Switch Verbindung</span>
-                    </h3>
-                    <p className="text-[var(--steam-light)] text-sm">
-                      Die Nintendo Switch Verbindung verwendet Demo-Daten für die Entwicklung. 
-                      In der Vollversion würdest du dich mit deinem Nintendo Account anmelden.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-end space-x-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setOpen(false)}
-                  className="bg-transparent border-[var(--steam-medium)] text-[var(--steam-light)]"
-                  data-testid="button-cancel"
-                >
-                  Abbrechen
-                </Button>
-                <Button
-                  onClick={handleConnect}
-                  disabled={connectMutation.isPending}
-                  className="bg-[var(--steam-blue)] hover:bg-[var(--steam-blue)]/80 text-white"
-                  data-testid="button-connect"
-                >
-                  {connectMutation.isPending ? "Verbinde..." : "Verbinden"}
-                </Button>
+              <div className="space-y-2">
+                <Label htmlFor="apiKey" className="text-white">
+                  API Key (optional)
+                </Label>
+                <Input
+                  id="apiKey"
+                  type="password"
+                  placeholder="API-Schlüssel für erweiterte Features"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
+                  data-testid="input-api-key"
+                />
+                <p className="text-xs text-[var(--steam-light)] opacity-75">
+                  Für Demo-Zwecke werden Beispieldaten verwendet
+                </p>
               </div>
             </div>
           )}
+
+          {selectedPlatform === "Nintendo" && (
+            <div className="p-3 bg-[var(--deep-dark)] rounded-lg">
+              <p className="text-sm text-[var(--steam-light)] opacity-75">
+                Nintendo Switch verwendet Demo-Daten mit beliebten Spielen wie Zelda: Breath of the Wild, Mario Odyssey und Splatoon 3.
+              </p>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex justify-end space-x-3">
+            <Button
+              variant="outline"
+              onClick={() => setOpen(false)}
+              className="bg-transparent border-[var(--steam-medium)] text-[var(--steam-light)]"
+              data-testid="button-cancel"
+            >
+              Abbrechen
+            </Button>
+            <Button
+              onClick={handleConnect}
+              disabled={connectMutation.isPending || !selectedPlatform || selectedPlatformData?.disabled}
+              className="bg-[var(--steam-blue)] hover:bg-[var(--steam-blue)]/80 text-white"
+              data-testid="button-connect"
+            >
+              {connectMutation.isPending ? "Verbindet..." : "Verbinden"}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

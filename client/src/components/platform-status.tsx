@@ -38,12 +38,12 @@ export default function PlatformStatus({ platforms }: PlatformStatusProps) {
   });
 
   const platformConfigs = [
-    { name: "Steam", icon: "🎮", color: "var(--steam-blue)", showConnect: true },
+    { name: "Steam", icon: "🎮", color: "var(--steam-blue)", showConnect: false },
     { name: "Nintendo", icon: "🎮", color: "#ff6b35", showConnect: true },
+    { name: "PlayStation", icon: "🎮", color: "#0070d1", showConnect: true },
+    { name: "Battle.net", icon: "🌐", color: "#1f8ff0", showConnect: true },
+    { name: "EA Origin", icon: "🔥", color: "#ff6a00", showConnect: true },
     { name: "Xbox", icon: "🎮", color: "#107c10", showConnect: false },
-    { name: "PlayStation", icon: "🎮", color: "#0070d1", showConnect: false },
-    { name: "Battle.net", icon: "🌐", color: "#ef4444", showConnect: false },
-    { name: "EA Origin", icon: "➕", color: "#9333ea", showConnect: false },
   ];
 
   const getPlatformStatus = (configName: string) => {
