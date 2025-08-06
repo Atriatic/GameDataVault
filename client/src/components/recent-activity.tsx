@@ -85,34 +85,41 @@ export default function RecentActivity({ topRated }: RecentActivityProps) {
 
         <div className="space-y-4">
           {topRated && topRated.length > 0 ? (
-            topRated.slice(0, 3).map((game, index) => (
-              <div key={index} className="flex items-center space-x-4" data-testid={`item-top-rated-${index}`}>
-                <div className="w-12 h-12 bg-gray-600 rounded-lg flex items-center justify-center">
-                  <span className="text-2xl">🎮</span>
-                </div>
-                <div className="flex-1">
-                  <h4 className="text-white font-medium text-sm" data-testid={`text-game-title-${index}`}>
-                    {game.games.title}
-                  </h4>
-                  <div className="flex items-center space-x-2 mt-1">
-                    <StarRating 
-                      rating={parseFloat(game.game_ratings.rating)} 
-                      readonly 
-                      size="sm"
-                      data-testid={`rating-game-${index}`}
-                    />
-                    <span className="text-[var(--steam-light)] opacity-75 text-xs" data-testid={`text-game-playtime-${index}`}>
-                      {formatPlaytime(game.games.totalPlaytime || 0)}
-                    </span>
+            topRated.slice(0, 3).map((game, index) => {
+              // Sichere Zugriffe auf game-Properties
+              const gameTitle = game.title || game.games?.title || 'Unbekanntes Spiel';
+              const totalPlaytime = game.totalPlaytime || game.games?.totalPlaytime || 0;
+              const rating = game.rating?.rating || parseFloat(game.game_ratings?.rating || '0');
+              
+              return (
+                <div key={index} className="flex items-center space-x-4" data-testid={`item-top-rated-${index}`}>
+                  <div className="w-12 h-12 bg-gray-600 rounded-lg flex items-center justify-center">
+                    <span className="text-2xl">🎮</span>
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="text-white font-medium text-sm" data-testid={`text-game-title-${index}`}>
+                      {gameTitle}
+                    </h4>
+                    <div className="flex items-center space-x-2 mt-1">
+                      <StarRating 
+                        rating={rating} 
+                        readonly 
+                        size="sm"
+                        data-testid={`rating-game-${index}`}
+                      />
+                      <span className="text-[var(--steam-light)] opacity-75 text-xs" data-testid={`text-game-playtime-${index}`}>
+                        {formatPlaytime(totalPlaytime)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-bold text-yellow-400" data-testid={`text-game-rating-${index}`}>
+                      {rating.toFixed(1)}
+                    </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-sm font-bold text-yellow-400" data-testid={`text-game-rating-${index}`}>
-                    {parseFloat(game.game_ratings.rating).toFixed(1)}
-                  </div>
-                </div>
-              </div>
-            ))
+              );
+            })
           ) : (
             <div className="text-center py-4">
               <p className="text-[var(--steam-light)] opacity-75" data-testid="text-no-ratings">

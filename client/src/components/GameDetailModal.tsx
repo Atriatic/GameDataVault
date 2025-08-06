@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
 
   const saveRatingMutation = useMutation({
     mutationFn: async (ratingData: { rating: number; review: string; isFavorite: boolean }) => {
-      const response = await fetch(`/api/games/${game.id}/rating`, {
+      const response = await fetch(`/api/ratings`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -47,7 +47,9 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
       });
       
       if (!response.ok) {
-        throw new Error('Failed to save rating');
+        const errorText = await response.text();
+        console.error('Rating save failed:', errorText);
+        throw new Error(`Failed to save rating: ${response.status}`);
       }
       
       return response.json();
@@ -72,13 +74,13 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
   });
 
   // Set initial values when existing rating loads
-  useState(() => {
+  React.useEffect(() => {
     if (existingRating) {
       setRating(existingRating.rating);
       setReview(existingRating.review || "");
       setIsFavorite(existingRating.isFavorite || false);
     }
-  });
+  }, [existingRating]);
 
   const handleSaveRating = () => {
     if (rating === 0) {
@@ -157,7 +159,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                         <div>
                           <p className="text-sm text-[var(--steam-light)]">Erstes Spiel</p>
                           <p className="font-semibold text-white">
-                            {game.firstPlayed.toLocaleDateString('de-DE')}
+                            {new Date(game.firstPlayed).toLocaleDateString('de-DE')}
                           </p>
                         </div>
                       </div>
@@ -169,7 +171,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                         <div>
                           <p className="text-sm text-[var(--steam-light)]">Zuletzt gespielt</p>
                           <p className="font-semibold text-white">
-                            {game.lastPlayed.toLocaleDateString('de-DE')}
+                            {new Date(game.lastPlayed).toLocaleDateString('de-DE')}
                           </p>
                         </div>
                       </div>
