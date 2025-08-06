@@ -8,6 +8,18 @@ GameStats is a comprehensive gaming analytics dashboard that tracks and analyzes
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (August 2025)
+
+**Steam Integration Implementation:**
+- Removed all demo/synthetic data - now uses only authentic Steam API responses
+- Added Steam ID field to database schema and platform connection form
+- User's Steam ID (76561197981602788) pre-filled as default
+- Implemented duplicate prevention: existing platform games are replaced instead of duplicated
+- Steam API Key integration: BD6B1DA9732E097056A2EB173AA49751 
+- Successfully imported 132 real games from user's Steam library
+- Platform sync shows proper German error messages for private profiles
+- All demo data cleared from database (games, gaming sessions, ratings, platforms)
+
 ## System Architecture
 
 ### Frontend Architecture
