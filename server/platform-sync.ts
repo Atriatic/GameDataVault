@@ -195,20 +195,24 @@ export class PlatformSyncService {
     };
 
     try {
-      // Parse Battle.net configuration from apiKey field
-      // Format: "clientId:clientSecret" or just clientId (will use demo clientSecret)
-      let clientId = platform.apiKey;
-      let clientSecret = platform.username; // Store clientSecret in username field for now
+      // Get Battle.net configuration from environment variables or platform data
+      let clientId = platform.apiKey || process.env.BATTLENET_CLIENT_ID;
+      let clientSecret = platform.username || process.env.BATTLENET_CLIENT_SECRET;
       
-      if (!clientSecret && platform.apiKey && platform.apiKey.includes(':')) {
-        const [extractedClientId, extractedClientSecret] = platform.apiKey.split(':');
-        clientId = extractedClientId;
-        clientSecret = extractedClientSecret;
+      // Fallback to environment variables if platform data doesn't contain credentials
+      if (!clientId && process.env.BATTLENET_CLIENT_ID) {
+        clientId = process.env.BATTLENET_CLIENT_ID;
+      }
+      if (!clientSecret && process.env.BATTLENET_CLIENT_SECRET) {
+        clientSecret = process.env.BATTLENET_CLIENT_SECRET;
       }
       
       if (!clientId || !clientSecret) {
         throw new Error('Battle.net Client ID und Client Secret sind erforderlich für die Battle.net-Integration');
       }
+      
+      console.log(`Using Battle.net Client ID: ${clientId?.substring(0, 10)}...`);
+      console.log(`Using Battle.net Client Secret: ${clientSecret?.substring(0, 10)}...`);
       
       const battleNetConfig: BattleNetConfig = {
         clientId: clientId,
@@ -221,7 +225,7 @@ export class PlatformSyncService {
       // Test connection first
       const connectionTest = await battleNetAPI.testConnection();
       if (!connectionTest) {
-        throw new Error('Failed to connect to Battle.net API. Please check your Client ID and Client Secret.');
+        throw new Error('Verbindung zur Battle.net API fehlgeschlagen. Bitte überprüfen Sie Ihre Client ID und Ihr Client Secret.');
       }
 
       // Get existing games to avoid duplicates

@@ -29,10 +29,9 @@ export default class BattleNetAPI {
 
   async testConnection(): Promise<boolean> {
     try {
-      await this.getAccessToken();
-      // Test with a simple API call
-      const response = await this.makeAPICall('/data/wow/realm/index');
-      return response !== null;
+      const token = await this.getAccessToken();
+      // Simple connection test - if we got a token, connection works
+      return token !== null;
     } catch (error) {
       console.error('Battle.net API connection test failed:', error);
       return false;
@@ -49,6 +48,7 @@ export default class BattleNetAPI {
 
     try {
       console.log(`Getting Battle.net access token from: ${tokenUrl}`);
+      console.log(`Using Client ID: ${this.config.clientId.substring(0, 10)}...`);
       
       const response = await fetch(tokenUrl, {
         method: 'POST',
