@@ -33,8 +33,11 @@ export default function GameRatingDialog({ gameId, gameTitle, children, currentR
 
   const saveRatingMutation = useMutation({
     mutationFn: async (data: { gameId: string; rating: number; review: string; isFavorite: boolean }) => {
-      return apiRequest(`/api/ratings`, {
+      const response = await fetch('/api/ratings', {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           gameId: data.gameId,
           rating: data.rating,
@@ -42,6 +45,12 @@ export default function GameRatingDialog({ gameId, gameTitle, children, currentR
           isFavorite: data.isFavorite,
         }),
       });
+
+      if (!response.ok) {
+        throw new Error(`Failed to save rating: ${response.status}`);
+      }
+
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/games"] });
