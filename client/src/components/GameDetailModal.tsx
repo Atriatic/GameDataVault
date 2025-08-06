@@ -24,12 +24,14 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
   const { toast } = useToast();
 
   const { data: existingRating } = useQuery<GameRating>({
-    queryKey: [`/api/games/${game.id}/rating`],
+    queryKey: ["game-rating", game.id],
+    queryFn: () => fetch(`/api/games/${game.id}/rating`).then(res => res.json()),
     enabled: isOpen,
   });
 
   const { data: achievements } = useQuery<Achievement[]>({
-    queryKey: [`/api/achievements?gameId=${game.id}`],
+    queryKey: ["game-achievements", game.id],
+    queryFn: () => fetch(`/api/achievements?gameId=${game.id}`).then(res => res.json()),
     enabled: isOpen,
   });
 
@@ -61,7 +63,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
       });
       queryClient.invalidateQueries({ queryKey: ["/api/ratings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/games"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/games/${game.id}/rating`] });
+      queryClient.invalidateQueries({ queryKey: ["game-rating", game.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/games/top-rated"] });
       onClose();
     },
