@@ -33,9 +33,10 @@ export default function GameRatingDialog({ gameId, gameTitle, children, currentR
 
   const saveRatingMutation = useMutation({
     mutationFn: async (data: { gameId: string; rating: number; review: string; isFavorite: boolean }) => {
-      return apiRequest(`/api/games/${data.gameId}/rating`, {
-        method: currentRating ? 'PUT' : 'POST',
+      return apiRequest(`/api/ratings`, {
+        method: 'POST',
         body: JSON.stringify({
+          gameId: data.gameId,
           rating: data.rating,
           review: data.review,
           isFavorite: data.isFavorite,
@@ -45,6 +46,7 @@ export default function GameRatingDialog({ gameId, gameTitle, children, currentR
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/games"] });
       queryClient.invalidateQueries({ queryKey: ["/api/games/top-rated"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ratings"] });
       setOpen(false);
       toast({
         title: "Bewertung gespeichert",
