@@ -18,6 +18,7 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
   const [selectedPlatform, setSelectedPlatform] = useState<string>("");
   const [apiKey, setApiKey] = useState("");
   const [username, setUsername] = useState("");
+  const [steamId, setSteamId] = useState("76561197981602788");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -26,16 +27,22 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
     { value: "PlayStation", label: "PlayStation Network", icon: "🎮", requiresAuth: true },
     { value: "Battle.net", label: "Battle.net", icon: "🌐", requiresAuth: true },
     { value: "EA Origin", label: "EA Origin / EA Play", icon: "🔥", requiresAuth: true },
-    { value: "Steam", label: "Steam (Coming Soon)", icon: "🎮", requiresAuth: true, disabled: true },
+    { value: "Steam", label: "Steam", icon: "🎮", requiresAuth: true, disabled: false },
     { value: "Xbox", label: "Xbox Live (Coming Soon)", icon: "🎮", requiresAuth: true, disabled: true },
   ];
 
   const connectMutation = useMutation({
-    mutationFn: async (data: { name: string; apiKey?: string; username?: string }) => {
+    mutationFn: async (data: { name: string; apiKey?: string; username?: string; steamId?: string }) => {
+      // For Steam, combine API key and Steam ID in the expected format
+      let finalApiKey = data.apiKey;
+      if (data.name === "Steam" && data.apiKey && data.steamId) {
+        finalApiKey = `${data.apiKey}:${data.steamId}`;
+      }
+      
       return await apiRequest("/api/platforms", "POST", {
         name: data.name,
         isConnected: true,
-        apiKey: data.apiKey,
+        apiKey: finalApiKey,
         username: data.username,
       });
     },
@@ -77,10 +84,31 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
       return;
     }
 
+    // Steam-specific validation
+    if (selectedPlatform === "Steam") {
+      if (!apiKey) {
+        toast({
+          title: "Steam Web API Key erforderlich",
+          description: "Bitte gib deinen Steam Web API Key ein.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!steamId) {
+        toast({
+          title: "Steam ID erforderlich", 
+          description: "Bitte gib deine Steam ID ein.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     connectMutation.mutate({
       name: selectedPlatform,
       apiKey: apiKey || undefined,
       username: username || undefined,
+      steamId: steamId || undefined,
     });
   };
 
@@ -88,6 +116,7 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
     setSelectedPlatform("");
     setApiKey("");
     setUsername("");
+    setSteamId("76561197981602788"); // Keep user's Steam ID as default
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -147,7 +176,8 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                   {selectedPlatform === "PlayStation" && "PSN ID"}
                   {selectedPlatform === "Battle.net" && "BattleTag"}
                   {selectedPlatform === "EA Origin" && "Origin ID"}
-                  {!["PlayStation", "Battle.net", "EA Origin"].includes(selectedPlatform) && "Benutzername"}
+                  {selectedPlatform === "Steam" && "Steam Profilname"}
+                  {!["PlayStation", "Battle.net", "EA Origin", "Steam"].includes(selectedPlatform) && "Benutzername"}
                 </Label>
                 <Input
                   id="username"
@@ -155,6 +185,7 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                     selectedPlatform === "PlayStation" ? "MeineID#1234" :
                     selectedPlatform === "Battle.net" ? "MeinName#1234" :
                     selectedPlatform === "EA Origin" ? "MeineOriginID" :
+                    selectedPlatform === "Steam" ? "Dein Steam Profilname" :
                     "Benutzername"
                   }
                   value={username}
@@ -164,21 +195,47 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                 />
               </div>
 
+              {selectedPlatform === "Steam" && (
+                <div className="space-y-2">
+                  <Label htmlFor="steamId" className="text-white">
+                    Steam ID (64-Bit)
+                  </Label>
+                  <Input
+                    id="steamId"
+                    placeholder="z.B. 76561197981602788"
+                    value={steamId}
+                    onChange={(e) => setSteamId(e.target.value)}
+                    className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
+                    data-testid="input-steam-id"
+                  />
+                  <p className="text-xs text-[var(--steam-light)] opacity-75">
+                    Du findest deine Steam ID auf steamid.io oder in deinem Steam-Profil
+                  </p>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="apiKey" className="text-white">
-                  API Key (optional)
+                  {selectedPlatform === "Steam" ? "Steam Web API Key" : "API Key (optional)"}
                 </Label>
                 <Input
                   id="apiKey"
                   type="password"
-                  placeholder="API-Schlüssel für erweiterte Features"
+                  placeholder={
+                    selectedPlatform === "Steam" ? 
+                    "Steam Web API Key von steamcommunity.com/dev/apikey" :
+                    "API-Schlüssel für erweiterte Features"
+                  }
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
                   data-testid="input-api-key"
                 />
                 <p className="text-xs text-[var(--steam-light)] opacity-75">
-                  Für Demo-Zwecke werden Beispieldaten verwendet
+                  {selectedPlatform === "Steam" ? 
+                    "Erforderlich für Steam-Integration. Besuche steamcommunity.com/dev/apikey" :
+                    "Für Demo-Zwecke werden Beispieldaten verwendet"
+                  }
                 </p>
               </div>
             </div>
