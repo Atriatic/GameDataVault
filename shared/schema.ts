@@ -40,7 +40,7 @@ export const games = pgTable("games", {
   firstPlayed: timestamp("first_played"),
   lastPlayed: timestamp("last_played"),
   igdbId: integer("igdb_id"), // IGDB database ID
-  igdbRating: real("igdb_rating"), // IGDB rating score
+  igdbRating: integer("igdb_rating"), // IGDB rating score (0-100)
   igdbEnriched: boolean("igdb_enriched").default(false), // Track if enriched
 });
 

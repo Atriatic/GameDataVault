@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/sidebar";
 import PlatformStatus from "@/components/platform-status";
+import IGDBEnrichment from "@/components/igdb-enrichment";
 import { Platform, Game } from "@shared/schema";
 
 export default function Platforms() {
@@ -68,6 +69,12 @@ export default function Platforms() {
               </div>
             </div>
           )}
+
+          {/* IGDB Data Enrichment */}
+          {games && games.length > 0 && (
+            <IGDBEnrichment games={games} />
+          )}
+
         </div>
       </main>
     </div>
