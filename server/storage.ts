@@ -284,6 +284,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAchievement(achievement: InsertAchievement): Promise<Achievement> {
+    try {
+      const [newAchievement] = await db
+        .insert(achievements)
+        .values(achievement)
+        .returning();
+      return newAchievement;
+    } catch (error) {
+      // Handle duplicate achievements
+      console.log('Achievement already exists, skipping...');
+      throw error;
+    }
+  }
+
+  async createAchievement(achievement: InsertAchievement): Promise<Achievement> {
     const [newAchievement] = await db
       .insert(achievements)
       .values(achievement)

@@ -273,9 +273,21 @@ export class SteamAPI {
   }
 
   /**
-   * Get player achievements for a specific game
+   * Get player achievements for a specific game with detailed timestamps
    */
-  async getPlayerAchievements(appId: number): Promise<{unlockedCount: number, totalCount: number}> {
+  async getPlayerAchievements(appId: number): Promise<{
+    unlockedCount: number, 
+    totalCount: number,
+    unlockedWithTimestamps: Array<{
+      apiName: string,
+      name: string,
+      description: string,
+      unlockTime: Date,
+      hidden: boolean,
+      icon?: string,
+      icongray?: string
+    }>
+  }> {
     try {
       const url = `${this.baseUrl}/ISteamUserStats/GetPlayerAchievements/v0001/?appid=${appId}&key=${this.config.apiKey}&steamid=${this.config.steamId}&format=json`;
       
@@ -288,15 +300,34 @@ export class SteamAPI {
       const data = await response.json() as any;
       
       if (!data.playerstats || !data.playerstats.achievements) {
-        return { unlockedCount: 0, totalCount: 0 };
+        return { 
+          unlockedCount: 0, 
+          totalCount: 0,
+          unlockedWithTimestamps: []
+        };
       }
 
       const achievements = data.playerstats.achievements;
-      const unlockedCount = achievements.filter((ach: any) => ach.achieved === 1).length;
+      const unlockedAchievements = achievements
+        .filter((achievement: any) => achievement.achieved === 1)
+        .map((achievement: any) => ({
+          apiName: achievement.apiname,
+          name: achievement.name || achievement.apiname,
+          description: achievement.description || '',
+          unlockTime: achievement.unlocktime ? new Date(achievement.unlocktime * 1000) : null,
+          hidden: achievement.hidden === 1,
+          icon: achievement.icon || null,
+          icongray: achievement.icongray || null
+        }))
+        .filter((achievement: any) => achievement.unlockTime) // Only include achievements with valid unlock times
+        .sort((a: any, b: any) => b.unlockTime.getTime() - a.unlockTime.getTime()); // Sort by unlock time, newest first
+      
+      console.log(`Game ${appId}: ${unlockedAchievements.length}/${achievements.length} achievements unlocked with timestamps`);
       
       return {
-        unlockedCount,
-        totalCount: achievements.length
+        unlockedCount: unlockedAchievements.length,
+        totalCount: achievements.length,
+        unlockedWithTimestamps: unlockedAchievements
       };
     } catch (error) {
       throw new Error(`Failed to fetch achievements: ${error instanceof Error ? error.message : 'Unknown error'}`);

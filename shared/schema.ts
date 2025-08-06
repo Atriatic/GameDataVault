@@ -160,7 +160,6 @@ export const insertGamingSessionSchema = createInsertSchema(gamingSessions).omit
 
 export const insertAchievementSchema = createInsertSchema(achievements).omit({
   id: true,
-  unlockedAt: true,
 });
 
 // Types

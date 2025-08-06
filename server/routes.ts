@@ -253,6 +253,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Sync achievement timestamps
+  app.post("/api/achievements/sync", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { achievementSync } = await import('./achievement-sync');
+      const results = await achievementSync.syncAllAchievements(demoUser.id);
+      
+      res.json(results);
+    } catch (error) {
+      console.error("Error syncing achievement timestamps:", error);
+      res.status(500).json({ message: "Failed to sync achievement timestamps" });
+    }
+  });
+
   // Get user ratings
   app.get("/api/ratings", async (req, res) => {
     try {
@@ -265,6 +282,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching ratings:", error);
       res.status(500).json({ message: "Failed to fetch ratings" });
+    }
+  });
+
+  // Get achievements with timestamps
+  app.get("/api/achievements", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const achievements = await storage.getUserAchievements(demoUser.id);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching achievements:", error);
+      res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  // Get achievements grouped by date
+  app.get("/api/achievements/timeline", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const achievements = await storage.getUserAchievements(demoUser.id);
+      
+      // Group achievements by unlock date
+      const timelineData = achievements.reduce((acc: any, achievement) => {
+        if (!achievement.unlockedAt) return acc;
+        
+        const dateKey = achievement.unlockedAt.toISOString().split('T')[0];
+        if (!acc[dateKey]) {
+          acc[dateKey] = [];
+        }
+        acc[dateKey].push(achievement);
+        return acc;
+      }, {});
+
+      // Sort by date, newest first
+      const sortedTimeline = Object.entries(timelineData)
+        .sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime())
+        .map(([date, achievements]) => ({
+          date,
+          count: (achievements as any[]).length,
+          achievements
+        }));
+
+      res.json(sortedTimeline);
+    } catch (error) {
+      console.error("Error fetching achievement timeline:", error);
+      res.status(500).json({ message: "Failed to fetch achievement timeline" });
     }
   });
 

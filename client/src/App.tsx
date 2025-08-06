@@ -9,6 +9,7 @@ import Platforms from "@/pages/platforms";
 import Memories from "@/pages/memories";
 import Ratings from "@/pages/ratings";
 import Stats from "@/pages/stats";
+import Achievements from "@/pages/achievements";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/memories" component={Memories} />
       <Route path="/ratings" component={Ratings} />
       <Route path="/stats" component={Stats} />
+      <Route path="/achievements" component={Achievements} />
       <Route component={NotFound} />
     </Switch>
   );
