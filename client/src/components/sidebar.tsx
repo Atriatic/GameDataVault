@@ -6,6 +6,7 @@ export default function Sidebar() {
   
   const navItems = [
     { icon: BarChart3, label: "Dashboard", path: "/", active: location === "/" },
+    { icon: Gamepad2, label: "Meine Spiele", path: "/games", active: location === "/games" },
     { icon: Gamepad2, label: "Plattformen", path: "/platforms", active: location === "/platforms" },
     { icon: Clock, label: "Erinnerungen", path: "/memories", active: location === "/memories" },
     { icon: Star, label: "Bewertungen", path: "/ratings", active: location === "/ratings" },
