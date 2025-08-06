@@ -153,34 +153,40 @@ export class SteamAPI {
       const data = await response.json();
       console.log('Steam API Response:', JSON.stringify(data, null, 2));
       
-      // Make schema optional for better error handling
+      // Check if the response contains games data
+      if (!data.response || !data.response.games) {
+        throw new Error('Keine Spiele gefunden oder Steam-Profil ist privat. Bitte stellen Sie sicher, dass Ihr Steam-Profil öffentlich ist.');
+      }
+      
+      // Validate the response structure
       let parsed;
       try {
         parsed = SteamOwnedGamesResponseSchema.parse(data);
       } catch (zodError) {
-        console.error('Zod validation failed, falling back to demo data:', zodError);
-        return this.getDemoSteamGames();
+        console.error('Steam API Antwort entspricht nicht dem erwarteten Format:', zodError);
+        throw new Error('Steam API Antwort konnte nicht verarbeitet werden.');
       }
       
-      // Handle case where user has no games or games are private  
-      if (!parsed.response || !parsed.response.games || parsed.response.games.length === 0) {
-        console.warn('No games found or games are private. Using demo data for demonstration.');
-        return this.getDemoSteamGames();
-      }
+      // Get detailed information for each game
+      const games: SteamGame[] = [];
       
-      const games: SteamGame[] = parsed.response.games.map(game => ({
-        appId: game.appid,
-        name: game.name,
-        playtimeMinutes: game.playtime_forever,
-        lastPlayed: game.rtime_last_played ? new Date(game.rtime_last_played * 1000) : undefined,
-      }));
-
-      // Fetch detailed information for popular games (top 10 by playtime)
-      const topGames = games
-        .sort((a, b) => b.playtimeMinutes - a.playtimeMinutes)
-        .slice(0, 10);
-
-      await this.enrichGamesWithDetails(topGames);
+      for (const game of parsed.response.games) {
+        const gameDetails = await this.getGameDetailsPrivate(game.appid);
+        
+        games.push({
+          appId: game.appid,
+          name: game.name,
+          playtimeMinutes: game.playtime_forever,
+          lastPlayed: game.rtime_last_played ? new Date(game.rtime_last_played * 1000) : undefined,
+          headerImage: gameDetails?.headerImage || `https://cdn.akamai.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
+          genres: gameDetails?.genres || [],
+          developers: gameDetails?.developers || [],
+          shortDescription: gameDetails?.shortDescription || ''
+        });
+        
+        // Add small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
 
       return games;
     } catch (error) {
@@ -224,46 +230,12 @@ export class SteamAPI {
     }
   }
 
-  /**
-   * Get detailed information for a specific game
-   */
-  async getGameDetails(appId: number): Promise<Partial<SteamGame> | null> {
-    try {
-      // Use store API for game details
-      const url = `${this.storeUrl}/appdetails?appids=${appId}&l=german`;
-      
-      const response = await fetch(url);
-      if (!response.ok) {
-        return null;
-      }
 
-      const data = await response.json();
-      const gameData = data[appId.toString()];
-      
-      if (!gameData || !gameData.success || !gameData.data) {
-        return null;
-      }
-
-      const details = gameData.data;
-      
-      return {
-        appId: details.steam_appid,
-        name: details.name,
-        headerImage: details.header_image,
-        genres: details.genres?.map((g: any) => g.description) || [],
-        developers: details.developers || [],
-        shortDescription: details.short_description,
-      };
-    } catch (error) {
-      console.error(`Error fetching details for game ${appId}:`, error);
-      return null;
-    }
-  }
 
   /**
-   * Enrich games with detailed information
+   * Enrich games with detailed information (removed to avoid duplicates)
    */
-  private async enrichGamesWithDetails(games: SteamGame[]): Promise<void> {
+  private async enrichGamesWithDetailsOld(games: SteamGame[]): Promise<void> {
     const promises = games.map(async (game) => {
       try {
         const details = await this.getGameDetails(game.appId);
@@ -308,61 +280,35 @@ export class SteamAPI {
   }
 
   /**
-   * Get demo Steam games for demonstration purposes
+   * Get detailed game information from Steam Store API (private method)
    */
-  private getDemoSteamGames(): SteamGame[] {
-    return [
-      {
-        appId: 1091500,
-        name: "Cyberpunk 2077",
-        playtimeMinutes: 7680,
-        lastPlayed: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-        headerImage: "https://cdn.akamai.steamstatic.com/steam/apps/1091500/header.jpg",
-        genres: ["RPG", "Open World"],
-        developers: ["CD PROJEKT RED"],
-        shortDescription: "Cyberpunk 2077 is an open-world, action-adventure RPG set in the dark future of Night City."
-      },
-      {
-        appId: 292030,
-        name: "The Witcher 3: Wild Hunt",
-        playtimeMinutes: 12480,
-        lastPlayed: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-        headerImage: "https://cdn.akamai.steamstatic.com/steam/apps/292030/header.jpg",
-        genres: ["RPG", "Fantasy"],
-        developers: ["CD PROJEKT RED"],
-        shortDescription: "You are Geralt of Rivia, mercenary monster slayer."
-      },
-      {
-        appId: 730,
-        name: "Counter-Strike 2",
-        playtimeMinutes: 15360,
-        lastPlayed: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-        headerImage: "https://cdn.akamai.steamstatic.com/steam/apps/730/header.jpg",
-        genres: ["FPS", "Competitive"],
-        developers: ["Valve"],
-        shortDescription: "Counter-Strike 2 marks the largest technical leap forward in Counter-Strike's history."
-      },
-      {
-        appId: 1086940,
-        name: "Baldur's Gate 3",
-        playtimeMinutes: 9840,
-        lastPlayed: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-        headerImage: "https://cdn.akamai.steamstatic.com/steam/apps/1086940/header.jpg",
-        genres: ["RPG", "Turn-Based"],
-        developers: ["Larian Studios"],
-        shortDescription: "Gather your party and return to the Forgotten Realms in a tale of fellowship and betrayal."
-      },
-      {
-        appId: 1245620,
-        name: "Elden Ring",
-        playtimeMinutes: 11520,
-        lastPlayed: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-        headerImage: "https://cdn.akamai.steamstatic.com/steam/apps/1245620/header.jpg",
-        genres: ["Action RPG", "Dark Fantasy"],
-        developers: ["FromSoftware"],
-        shortDescription: "Rise, Tarnished, and be guided by grace to brandish the power of the Elden Ring."
+  private async getGameDetailsPrivate(appId: number): Promise<Partial<SteamGame>> {
+    try {
+      const url = `https://store.steampowered.com/api/appdetails?appids=${appId}&l=german`;
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        console.warn(`Konnte Details für Spiel ${appId} nicht abrufen`);
+        return {};
       }
-    ];
+      
+      const data = await response.json();
+      const gameData = data[appId.toString()]?.data;
+      
+      if (!gameData) {
+        return {};
+      }
+      
+      return {
+        headerImage: gameData.header_image || `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`,
+        genres: gameData.genres?.map((g: any) => g.description) || [],
+        developers: gameData.developers || [],
+        shortDescription: gameData.short_description || ''
+      };
+    } catch (error) {
+      console.warn(`Fehler beim Abrufen der Details für Spiel ${appId}:`, error);
+      return {};
+    }
   }
 }
 

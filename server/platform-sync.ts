@@ -105,11 +105,24 @@ export class PlatformSyncService {
         throw new Error('Failed to connect to Steam API. Please check your API key and Steam ID.');
       }
 
-      // Get user's owned games
+      // Get existing games to avoid duplicates
+      const existingGames = await storage.getUserGames(platform.userId);
+      const existingSteamGames = existingGames.filter(game => 
+        game.platformId === platform.id || game.externalId?.startsWith('steam-')
+      );
+      
+      // Get user's owned games from Steam API
       const steamGames = await steamAPI.getOwnedGames();
+      console.log(`Steam API returned ${steamGames.length} games`);
       
       for (const steamGame of steamGames) {
         try {
+          // Check if game already exists (by external ID or name)
+          const existingGame = existingSteamGames.find(game => 
+            game.externalId === steamGame.appId.toString() || 
+            game.title === steamGame.name
+          );
+          
           const gameData = {
             externalId: steamGame.appId.toString(),
             title: steamGame.name,
@@ -122,11 +135,20 @@ export class PlatformSyncService {
             userId: platform.userId,
           };
 
-          await storage.createGame(gameData);
-          result.gamesAdded++;
+          if (existingGame) {
+            // Update existing game with fresh Steam data
+            await storage.updateGame(existingGame.id, gameData);
+            console.log(`Updated game: ${steamGame.name}`);
+            result.gamesUpdated++;
+          } else {
+            // Create new game
+            await storage.createGame(gameData);
+            console.log(`Added new game: ${steamGame.name}`);
+            result.gamesAdded++;
+          }
         } catch (error) {
-          console.error(`Error adding Steam game ${steamGame.name}:`, error);
-          result.errors.push(`Failed to add game: ${steamGame.name}`);
+          console.error(`Error processing Steam game ${steamGame.name}:`, error);
+          result.errors.push(`Failed to process game: ${steamGame.name}`);
         }
       }
 
