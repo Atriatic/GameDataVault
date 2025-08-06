@@ -14,7 +14,9 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
 
   // Platform methods
+  getPlatform(id: string): Promise<Platform | undefined>;
   getUserPlatforms(userId: string): Promise<Platform[]>;
+  getAllPlatforms(): Promise<Platform[]>;
   createPlatform(platform: InsertPlatform): Promise<Platform>;
   updatePlatform(id: string, platform: Partial<Platform>): Promise<Platform | undefined>;
 
@@ -66,11 +68,20 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getPlatform(id: string): Promise<Platform | undefined> {
+    const [platform] = await db.select().from(platforms).where(eq(platforms.id, id));
+    return platform || undefined;
+  }
+
   async getUserPlatforms(userId: string): Promise<Platform[]> {
     return await db
       .select()
       .from(platforms)
       .where(eq(platforms.userId, userId));
+  }
+
+  async getAllPlatforms(): Promise<Platform[]> {
+    return await db.select().from(platforms);
   }
 
   async createPlatform(platform: InsertPlatform): Promise<Platform> {

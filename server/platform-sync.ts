@@ -2,90 +2,11 @@ import { storage } from "./storage";
 import SteamAPI, { type SteamConfig } from "./steam-api";
 import type { InsertGame, InsertGamingSession, Game } from "@shared/schema";
 
-export interface PlatformGameData {
-  id: string;
-  title: string;
-  playtime: number; // in minutes
-  achievements: number;
-  coverImage?: string;
-  lastPlayed?: Date;
-}
-
-export interface PlatformSession {
-  gameId: string;
-  startTime: Date;
-  duration: number; // in minutes
-  achievementsEarned: number;
-}
-
 export interface PlatformSyncResult {
   success: boolean;
   gamesAdded: number;
   gamesUpdated: number;
   errors: string[];
-}
-
-export class NintendoService {
-  private sessionToken: string;
-  
-  constructor(sessionToken: string) {
-    this.sessionToken = sessionToken;
-  }
-
-  async getUserGames(): Promise<PlatformGameData[]> {
-    // Nintendo Switch Parental Controls API integration
-    // This is a placeholder - real implementation would use Nintendo's API
-    console.log("Nintendo API integration - would fetch games here");
-    
-    // Demo data for Nintendo games
-    return [
-      {
-        id: "nintendo_zelda_botw",
-        title: "The Legend of Zelda: Breath of the Wild",
-        playtime: 12480, // 208 hours
-        achievements: 76,
-        coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000025/7137262b5a64d921e193653f8aa0b722925abc5680380ca0e18a5cfd91697f58",
-        lastPlayed: new Date(Date.now() - 24 * 60 * 60 * 1000), // yesterday
-      },
-      {
-        id: "nintendo_mario_odyssey",
-        title: "Super Mario Odyssey",
-        playtime: 4560, // 76 hours
-        achievements: 42,
-        coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000054/a28ac5c5e75c5074c1ed04f83d5b6b789d64dc5ee23eb7a1e46f9f78ce8f61e1",
-        lastPlayed: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
-      },
-      {
-        id: "nintendo_splatoon3",
-        title: "Splatoon 3",
-        playtime: 1680, // 28 hours
-        achievements: 23,
-        coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000449/776b85bb5a8e50b368c83fd5e54b2ab3e88d46c34ec4f26346e9b8cc39e8b5d5",
-        lastPlayed: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
-      }
-    ];
-  }
-
-  async getGameSessions(gameId: string): Promise<PlatformSession[]> {
-    // Generate some sample gaming sessions for Nintendo games
-    const sessions: PlatformSession[] = [];
-    const now = new Date();
-    
-    for (let i = 0; i < 5; i++) {
-      const daysAgo = Math.floor(Math.random() * 30) + 1;
-      const sessionDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
-      const duration = Math.floor(Math.random() * 180) + 30; // 30-210 minutes
-      
-      sessions.push({
-        gameId,
-        startTime: sessionDate,
-        duration,
-        achievementsEarned: Math.floor(Math.random() * 3),
-      });
-    }
-    
-    return sessions;
-  }
 }
 
 export class PlatformSyncService {
@@ -98,7 +19,19 @@ export class PlatformSyncService {
     };
 
     try {
-      const platform = await storage.getPlatform(platformId);
+      // Use direct database query if storage.getPlatform is not available
+      let platform;
+      if (typeof storage.getPlatform === 'function') {
+        platform = await storage.getPlatform(platformId);
+      } else {
+        // Direct database access as fallback
+        const { db } = await import("./db");
+        const { platforms } = await import("@shared/schema");
+        const { eq } = await import("drizzle-orm");
+        const [dbPlatform] = await db.select().from(platforms).where(eq(platforms.id, platformId));
+        platform = dbPlatform;
+      }
+
       if (!platform) {
         throw new Error(`Platform ${platformId} not found`);
       }
@@ -274,45 +207,6 @@ export class PlatformSyncService {
     }
 
     return results;
-  }
-}
-
-export const platformSyncService = new PlatformSyncService();
-      const games = await this.steamService.getOwnedGames(steamId);
-      
-      for (const gameData of games) {
-        const existingGames = await storage.getUserGames(userId);
-        const existingGame = existingGames.find(g => g.externalId === gameData.id);
-        
-        if (existingGame) {
-          await storage.updateGame(existingGame.id, {
-            totalPlaytime: gameData.playtime,
-            achievements: gameData.achievements,
-            lastPlayed: gameData.lastPlayed,
-            coverImage: gameData.coverImage,
-          });
-        } else {
-          const newGame: InsertGame = {
-            title: gameData.title,
-            platformId: platformId,
-            externalId: gameData.id,
-            coverImage: gameData.coverImage,
-            totalPlaytime: gameData.playtime,
-            achievements: gameData.achievements,
-            userId: userId,
-            firstPlayed: gameData.lastPlayed || new Date(),
-            lastPlayed: gameData.lastPlayed,
-          };
-          
-          await storage.createGame(newGame);
-        }
-      }
-      
-      console.log(`Synced ${games.length} Steam games`);
-    } catch (error) {
-      console.error("Failed to sync Steam data:", error);
-      throw error;
-    }
   }
 }
 

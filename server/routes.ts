@@ -3,8 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertGameRatingSchema, insertPlatformSchema, insertGameSchema, insertGamingSessionSchema } from "@shared/schema";
 import { z } from "zod";
-// Import platform sync service - will be dynamically imported
-// import { platformSyncService } from "./platform-sync";
+import { platformSyncService } from "./platform-sync";
 
 // Demo platform games data
 const getPlatformDemoGames = (platform: string) => {
@@ -381,69 +380,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const platformName = platform.name.toLowerCase();
         
-        // Get demo games for the platform
-        let platformGames = [];
-        if (["nintendo", "psn", "playstation", "battlenet", "battle.net", "origin", "ea"].includes(platformName)) {
-          const platformKey = platformName === "playstation" ? "psn" : 
-                             platformName === "battle.net" ? "battlenet" :
-                             platformName === "ea" ? "origin" : 
-                             platformName;
-          platformGames = getPlatformDemoGames(platformKey);
-        }
-        
-        if (platformGames.length > 0) {
-          // Sync platform demo data
-          for (const gameData of platformGames) {
-            // Check if game already exists
-            const existingGames = await storage.getUserGames(demoUser.id);
-            const existingGame = existingGames.find(g => g.externalId === gameData.id);
-            
-            if (existingGame) {
-              // Update existing game
-              await storage.updateGame(existingGame.id, {
-                totalPlaytime: gameData.playtime,
-                achievements: gameData.achievements,
-                lastPlayed: gameData.lastPlayed,
-                coverImage: gameData.coverImage,
-              });
-            } else {
-              // Create new game
-              const newGame = await storage.createGame({
-                title: gameData.title,
-                platformId: id,
-                externalId: gameData.id,
-                coverImage: gameData.coverImage,
-                totalPlaytime: gameData.playtime,
-                achievements: gameData.achievements,
-                userId: demoUser.id,
-                firstPlayed: gameData.lastPlayed || new Date(),
-                lastPlayed: gameData.lastPlayed,
-              });
-              
-              // Create gaming sessions for this game
-              const sessions = generateGamingSessions(newGame.id, gameData.title);
-              for (const sessionData of sessions) {
-                await storage.createGamingSession({
-                  gameId: newGame.id,
-                  userId: demoUser.id,
-                  startTime: sessionData.startTime,
-                  endTime: sessionData.endTime,
-                  duration: sessionData.duration,
-                  achievementsEarned: sessionData.achievementsEarned,
-                });
-              }
-            }
+        // Handle Steam platform with real API
+        if (platformName === "steam") {
+          // Use the new Steam API sync service
+          const result = await platformSyncService.syncPlatform(id);
+          syncCount = result.gamesAdded + result.gamesUpdated;
+          
+          if (!result.success) {
+            return res.status(400).json({ 
+              message: "Steam sync failed", 
+              errors: result.errors 
+            });
+          }
+        } else {
+          // Get demo games for other platforms
+          let platformGames: Array<{
+            id: string;
+            title: string;
+            playtime: number;
+            achievements: number;
+            coverImage: string;
+            lastPlayed: Date;
+          }> = [];
+          
+          if (["nintendo", "psn", "playstation", "battlenet", "battle.net", "origin", "ea"].includes(platformName)) {
+            const platformKey = platformName === "playstation" ? "psn" : 
+                               platformName === "battle.net" ? "battlenet" :
+                               platformName === "ea" ? "origin" : 
+                               platformName;
+            platformGames = getPlatformDemoGames(platformKey);
           }
           
-          syncCount = platformGames.length;
-        } else if (platform.name.toLowerCase() === "steam") {
-          return res.status(400).json({ 
-            message: "Steam sync requires API integration - feature coming soon" 
-          });
-        } else {
-          return res.status(400).json({ 
-            message: `${platform.name} integration coming soon` 
-          });
+          if (platformGames.length > 0) {
+            // Sync platform demo data
+            for (const gameData of platformGames) {
+              // Check if game already exists
+              const existingGames = await storage.getUserGames(demoUser.id);
+              const existingGame = existingGames.find(g => g.externalId === gameData.id);
+              
+              if (existingGame) {
+                // Update existing game
+                await storage.updateGame(existingGame.id, {
+                  totalPlaytime: gameData.playtime,
+                  achievements: gameData.achievements,
+                  lastPlayed: gameData.lastPlayed,
+                  coverImage: gameData.coverImage,
+                });
+              } else {
+                // Create new game
+                const newGame = await storage.createGame({
+                  title: gameData.title,
+                  platformId: id,
+                  externalId: gameData.id,
+                  coverImage: gameData.coverImage,
+                  totalPlaytime: gameData.playtime,
+                  achievements: gameData.achievements,
+                  userId: demoUser.id,
+                  firstPlayed: gameData.lastPlayed || new Date(),
+                  lastPlayed: gameData.lastPlayed,
+                });
+                
+                // Create gaming sessions for this game
+                const sessions = generateGamingSessions(newGame.id, gameData.title);
+                for (const sessionData of sessions) {
+                  await storage.createGamingSession({
+                    gameId: newGame.id,
+                    userId: demoUser.id,
+                    startTime: sessionData.startTime,
+                    endTime: sessionData.endTime,
+                    duration: sessionData.duration,
+                    achievementsEarned: sessionData.achievementsEarned,
+                  });
+                }
+              }
+            }
+            
+            syncCount = platformGames.length;
+          } else {
+            return res.status(400).json({ 
+              message: `${platform.name} integration coming soon` 
+            });
+          }
         }
         
         // Update platform sync status
