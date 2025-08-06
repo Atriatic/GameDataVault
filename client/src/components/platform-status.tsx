@@ -38,6 +38,7 @@ export default function PlatformStatus({ platforms }: PlatformStatusProps) {
   });
 
   const platformConfigs = [
+    { name: "Steam", icon: "🎮", color: "var(--steam-blue)", showConnect: true },
     { name: "Nintendo", icon: "🎮", color: "#ff6b35", showConnect: true },
     { name: "PlayStation", icon: "🎮", color: "#0070d1", showConnect: true },
     { name: "Battle.net", icon: "🌐", color: "#1f8ff0", showConnect: true },

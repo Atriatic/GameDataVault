@@ -1,4 +1,5 @@
 import { storage } from "./storage";
+import SteamAPI, { type SteamConfig } from "./steam-api";
 import type { InsertGame, InsertGamingSession, Game } from "@shared/schema";
 
 export interface PlatformGameData {
@@ -17,64 +18,11 @@ export interface PlatformSession {
   achievementsEarned: number;
 }
 
-export class SteamService {
-  private apiKey: string;
-  
-  constructor(apiKey: string) {
-    this.apiKey = apiKey;
-  }
-
-  async getOwnedGames(steamId: string): Promise<PlatformGameData[]> {
-    try {
-      const url = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${this.apiKey}&steamid=${steamId}&format=json&include_appinfo=true&include_played_free_games=true`;
-      
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        throw new Error(`Steam API error: ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      
-      return data.response.games?.map((game: any) => ({
-        id: game.appid.toString(),
-        title: game.name,
-        playtime: game.playtime_forever || 0,
-        achievements: 0, // Would need separate API call
-        coverImage: `https://steamcdn-a.akamaihd.net/steam/apps/${game.appid}/header.jpg`,
-        lastPlayed: game.rtime_last_played ? new Date(game.rtime_last_played * 1000) : undefined,
-      })) || [];
-    } catch (error) {
-      console.error("Failed to fetch Steam games:", error);
-      throw error;
-    }
-  }
-
-  async getRecentlyPlayedGames(steamId: string): Promise<PlatformGameData[]> {
-    try {
-      const url = `https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v1/?key=${this.apiKey}&steamid=${steamId}&format=json`;
-      
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        throw new Error(`Steam API error: ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      
-      return data.response.games?.map((game: any) => ({
-        id: game.appid.toString(),
-        title: game.name,
-        playtime: game.playtime_2weeks || 0,
-        achievements: 0,
-        coverImage: `https://steamcdn-a.akamaihd.net/steam/apps/${game.appid}/header.jpg`,
-        lastPlayed: new Date(),
-      })) || [];
-    } catch (error) {
-      console.error("Failed to fetch recently played Steam games:", error);
-      throw error;
-    }
-  }
+export interface PlatformSyncResult {
+  success: boolean;
+  gamesAdded: number;
+  gamesUpdated: number;
+  errors: string[];
 }
 
 export class NintendoService {
@@ -141,87 +89,195 @@ export class NintendoService {
 }
 
 export class PlatformSyncService {
-  private steamService?: SteamService;
-  private nintendoService?: NintendoService;
-
-  constructor() {
-    // These would be provided by user through API keys
-    this.nintendoService = new NintendoService("demo_token");
-  }
-
-  setSteamApiKey(apiKey: string) {
-    this.steamService = new SteamService(apiKey);
-  }
-
-  async syncNintendoData(userId: string, platformId: string): Promise<void> {
-    if (!this.nintendoService) {
-      throw new Error("Nintendo service not configured");
-    }
+  async syncPlatform(platformId: string): Promise<PlatformSyncResult> {
+    const result: PlatformSyncResult = {
+      success: true,
+      gamesAdded: 0,
+      gamesUpdated: 0,
+      errors: []
+    };
 
     try {
-      console.log("Syncing Nintendo data...");
-      const games = await this.nintendoService.getUserGames();
+      const platform = await storage.getPlatform(platformId);
+      if (!platform) {
+        throw new Error(`Platform ${platformId} not found`);
+      }
+
+      if (!platform.isConnected) {
+        throw new Error(`Platform ${platform.name} is not connected`);
+      }
+
+      console.log(`Syncing data from ${platform.name}...`);
       
-      for (const gameData of games) {
-        // Check if game already exists
-        const existingGames = await storage.getUserGames(userId);
-        const existingGame = existingGames.find(g => g.externalId === gameData.id);
-        
-        if (existingGame) {
-          // Update existing game
-          await storage.updateGame(existingGame.id, {
-            totalPlaytime: gameData.playtime,
-            achievements: gameData.achievements,
-            lastPlayed: gameData.lastPlayed,
-            coverImage: gameData.coverImage,
+      // Handle Steam with real API
+      if (platform.name === "Steam" && platform.apiKey) {
+        return await this.syncSteamPlatform(platform);
+      }
+
+      // For other platforms, use demo data
+      const demoGames = this.getDemoGamesForPlatform(platform.name);
+      
+      for (const gameData of demoGames) {
+        try {
+          await storage.createGame({
+            ...gameData,
+            platformId: platform.id,
+            userId: platform.userId,
           });
-        } else {
-          // Create new game
-          const newGame: InsertGame = {
-            title: gameData.title,
-            platformId: platformId,
-            externalId: gameData.id,
-            coverImage: gameData.coverImage,
-            totalPlaytime: gameData.playtime,
-            achievements: gameData.achievements,
-            userId: userId,
-            firstPlayed: gameData.lastPlayed || new Date(),
-            lastPlayed: gameData.lastPlayed,
-          };
-          
-          const createdGame = await storage.createGame(newGame);
-          
-          // Create gaming sessions for this game
-          const sessions = await this.nintendoService.getGameSessions(gameData.id);
-          for (const sessionData of sessions) {
-            const newSession: InsertGamingSession = {
-              gameId: createdGame.id,
-              userId: userId,
-              startTime: sessionData.startTime,
-              endTime: new Date(sessionData.startTime.getTime() + sessionData.duration * 60 * 1000),
-              duration: sessionData.duration,
-              achievementsEarned: sessionData.achievementsEarned,
-            };
-            
-            await storage.createGamingSession(newSession);
-          }
+          result.gamesAdded++;
+        } catch (error) {
+          console.error(`Error adding game ${gameData.title}:`, error);
+          result.errors.push(`Failed to add game: ${gameData.title}`);
         }
       }
+
+      await storage.updatePlatform(platformId, {
+        lastSync: new Date(),
+      });
+
+      console.log(`Sync completed for ${platform.name}: ${result.gamesAdded} games added`);
       
-      console.log(`Synced ${games.length} Nintendo games`);
     } catch (error) {
-      console.error("Failed to sync Nintendo data:", error);
-      throw error;
+      console.error(`Sync failed for platform ${platformId}:`, error);
+      result.success = false;
+      result.errors.push(error instanceof Error ? error.message : 'Unknown error');
     }
+
+    return result;
   }
 
-  async syncSteamData(userId: string, platformId: string, steamId: string): Promise<void> {
-    if (!this.steamService) {
-      throw new Error("Steam service not configured - API key required");
-    }
+  private async syncSteamPlatform(platform: any): Promise<PlatformSyncResult> {
+    const result: PlatformSyncResult = {
+      success: true,
+      gamesAdded: 0,
+      gamesUpdated: 0,
+      errors: []
+    };
 
     try {
-      console.log("Syncing Steam data...");
+      // Parse Steam configuration from apiKey field
+      // Format: "apiKey:steamId" or just apiKey (will use demo steamId)
+      const [apiKey, steamId] = platform.apiKey.split(':');
+      
+      const steamConfig: SteamConfig = {
+        apiKey: apiKey,
+        steamId: steamId || '76561198000000000' // Demo Steam ID if not provided
+      };
+
+      const steamAPI = new SteamAPI(steamConfig);
+
+      // Test connection first
+      const connectionTest = await steamAPI.testConnection();
+      if (!connectionTest) {
+        throw new Error('Failed to connect to Steam API. Please check your API key and Steam ID.');
+      }
+
+      // Get user's owned games
+      const steamGames = await steamAPI.getOwnedGames();
+      
+      for (const steamGame of steamGames) {
+        try {
+          const gameData = {
+            externalId: steamGame.appId.toString(),
+            title: steamGame.name,
+            totalPlaytime: steamGame.playtimeMinutes,
+            achievements: 0, // Steam doesn't provide this easily in the basic API
+            coverImage: steamGame.headerImage || `https://cdn.akamai.steamstatic.com/steam/apps/${steamGame.appId}/header.jpg`,
+            lastPlayed: steamGame.lastPlayed,
+            firstPlayed: steamGame.lastPlayed, // Approximate
+            platformId: platform.id,
+            userId: platform.userId,
+          };
+
+          await storage.createGame(gameData);
+          result.gamesAdded++;
+        } catch (error) {
+          console.error(`Error adding Steam game ${steamGame.name}:`, error);
+          result.errors.push(`Failed to add game: ${steamGame.name}`);
+        }
+      }
+
+      await storage.updatePlatform(platform.id, {
+        lastSync: new Date(),
+      });
+
+      console.log(`Steam sync completed: ${result.gamesAdded} games added`);
+
+    } catch (error) {
+      console.error('Steam sync error:', error);
+      result.success = false;
+      result.errors.push(error instanceof Error ? error.message : 'Unknown error');
+    }
+
+    return result;
+  }
+
+  private getDemoGamesForPlatform(platformName: string) {
+    const demoData: Record<string, any[]> = {
+      "Nintendo": [
+        {
+          externalId: "sw_70010000000025",
+          title: "The Legend of Zelda: Breath of the Wild",
+          totalPlaytime: 12480,
+          achievements: 76,
+          coverImage: "https://assets.nintendo.com/image/upload/c_fill,w_1200/q_75/f_auto/fl_lossy/v1/ncom/software/switch/70010000000025/7137262b5a64d921e193653f8aa0b722925abc5680380ca0e18a5cfd91697f58",
+          lastPlayed: new Date(Date.now() - 24 * 60 * 60 * 1000),
+          firstPlayed: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
+        }
+      ],
+      "PlayStation": [
+        {
+          externalId: "CUSA07408_00",
+          title: "God of War (2018)",
+          totalPlaytime: 8760,
+          achievements: 57,
+          coverImage: "https://image.api.playstation.com/vulcan/img/rnd/202010/2618/Y02ljdBodKFBiziorYgqftLE.jpg",
+          lastPlayed: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+          firstPlayed: new Date(Date.now() - 200 * 24 * 60 * 60 * 1000),
+        }
+      ],
+      "Battle.net": [
+        {
+          externalId: "ow2",
+          title: "Overwatch 2",
+          totalPlaytime: 8400,
+          achievements: 156,
+          coverImage: "https://blz-contentstack-images.akamaized.net/v3/assets/blt7ce7d8c2e0c8eade/blt9bdc19bde28ee4df/61c7c15ebeadc54ab893b6e4/OW2_screenshot_3_Sombra_McCree_Tracer_Widowmaker.jpg",
+          lastPlayed: new Date(Date.now() - 12 * 60 * 60 * 1000),
+          firstPlayed: new Date(Date.now() - 150 * 24 * 60 * 60 * 1000),
+        }
+      ],
+      "EA Origin": [
+        {
+          externalId: "apex_legends",
+          title: "Apex Legends",
+          totalPlaytime: 9600,
+          achievements: 234,
+          coverImage: "https://media.contentapi.ea.com/content/dam/apex-legends/images/2019/01/apex-featured-image-16x9.jpg.adapt.crop16x9.1023w.jpg",
+          lastPlayed: new Date(Date.now() - 6 * 60 * 60 * 1000),
+          firstPlayed: new Date(Date.now() - 500 * 24 * 60 * 60 * 1000),
+        }
+      ]
+    };
+
+    return demoData[platformName] || [];
+  }
+
+  async syncAllPlatforms(): Promise<Record<string, PlatformSyncResult>> {
+    const platforms = await storage.getAllPlatforms();
+    const results: Record<string, PlatformSyncResult> = {};
+
+    for (const platform of platforms) {
+      if (platform.isConnected) {
+        results[platform.id] = await this.syncPlatform(platform.id);
+      }
+    }
+
+    return results;
+  }
+}
+
+export const platformSyncService = new PlatformSyncService();
       const games = await this.steamService.getOwnedGames(steamId);
       
       for (const gameData of games) {
