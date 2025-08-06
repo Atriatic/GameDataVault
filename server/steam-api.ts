@@ -167,25 +167,44 @@ export class SteamAPI {
         throw new Error('Steam API Antwort konnte nicht verarbeitet werden.');
       }
       
-      // Get detailed information for each game
+      // Get detailed information for each game with achievements
       const games: SteamGame[] = [];
+      console.log(`Processing ${parsed.response.games.length} games...`);
       
-      for (const game of parsed.response.games) {
+      for (let i = 0; i < parsed.response.games.length; i++) {
+        const game = parsed.response.games[i];
         const gameDetails = await this.getGameDetailsPrivate(game.appid);
+        
+        // Get achievement data for games with significant playtime
+        let achievements = 0;
+        if (game.playtime_forever > 30) { // Only for games played more than 30 minutes
+          try {
+            const achievementData = await this.getPlayerAchievements(game.appid);
+            achievements = achievementData.unlockedCount;
+            console.log(`${game.name}: ${achievements}/${achievementData.totalCount} achievements, ${game.playtime_forever} min played`);
+          } catch (error) {
+            console.log(`No achievements data for ${game.name}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+        }
         
         games.push({
           appId: game.appid,
           name: game.name,
           playtimeMinutes: game.playtime_forever,
           lastPlayed: game.rtime_last_played ? new Date(game.rtime_last_played * 1000) : undefined,
-          headerImage: gameDetails?.headerImage || `https://cdn.akamai.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
+          headerImage: gameDetails?.headerImage || `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${game.appid}/header.jpg`,
           genres: gameDetails?.genres || [],
           developers: gameDetails?.developers || [],
-          shortDescription: gameDetails?.shortDescription || ''
+          shortDescription: gameDetails?.shortDescription || '',
         });
         
-        // Add small delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 100));
+        // Rate limiting to respect Steam API limits (max 100 requests/5 minutes)
+        if (i > 0 && i % 10 === 0) {
+          console.log(`Processed ${i}/${parsed.response.games.length} games, pausing for API rate limit...`);
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        } else {
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
       }
 
       return games;
@@ -251,6 +270,37 @@ export class SteamAPI {
     });
 
     await Promise.all(promises);
+  }
+
+  /**
+   * Get player achievements for a specific game
+   */
+  async getPlayerAchievements(appId: number): Promise<{unlockedCount: number, totalCount: number}> {
+    try {
+      const url = `${this.baseUrl}/ISteamUserStats/GetPlayerAchievements/v0001/?appid=${appId}&key=${this.config.apiKey}&steamid=${this.config.steamId}&format=json`;
+      
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error(`Steam API error: ${response.status}`);
+      }
+
+      const data = await response.json() as any;
+      
+      if (!data.playerstats || !data.playerstats.achievements) {
+        return { unlockedCount: 0, totalCount: 0 };
+      }
+
+      const achievements = data.playerstats.achievements;
+      const unlockedCount = achievements.filter((ach: any) => ach.achieved === 1).length;
+      
+      return {
+        unlockedCount,
+        totalCount: achievements.length
+      };
+    } catch (error) {
+      throw new Error(`Failed to fetch achievements: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   /**

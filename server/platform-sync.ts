@@ -146,10 +146,10 @@ export class PlatformSyncService {
             externalId: steamGame.appId.toString(),
             title: steamGame.name,
             totalPlaytime: steamGame.playtimeMinutes,
-            achievements: 0, // Steam doesn't provide this easily in the basic API
-            coverImage: steamGame.headerImage || `https://cdn.akamai.steamstatic.com/steam/apps/${steamGame.appId}/header.jpg`,
-            lastPlayed: steamGame.lastPlayed,
-            firstPlayed: steamGame.lastPlayed, // Approximate
+            achievements: 0, // Will be updated with achievement data if available
+            coverImage: steamGame.headerImage || `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${steamGame.appId}/header.jpg`,
+            lastPlayed: steamGame.lastPlayed || null,
+            firstPlayed: steamGame.lastPlayed || null, // Approximate
             platformId: platform.id,
             userId: userId,
           };
