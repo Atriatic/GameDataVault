@@ -33,7 +33,7 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
 
   const connectMutation = useMutation({
     mutationFn: async (data: { name: string; apiKey?: string; username?: string; steamId?: string }) => {
-      return await apiRequest("/api/platforms", "POST", {
+      return await apiRequest("POST", "/api/platforms", {
         name: data.name,
         isConnected: true,
         apiKey: data.apiKey,
