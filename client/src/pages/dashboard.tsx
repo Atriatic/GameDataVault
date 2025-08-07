@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/sidebar";
+import GameDiscoveryWidget from "@/components/GameDiscoveryWidget";
 import PlatformStatus from "@/components/platform-status";
 import StatsOverview from "@/components/stats-overview";
 import GamingMemories from "@/components/gaming-memories";
@@ -123,7 +124,17 @@ export default function Dashboard() {
         <div className="p-6 space-y-6">
           <PlatformStatus platforms={platforms} />
           <StatsOverview stats={stats} />
-          <GamingMemories memories={memories} />
+          
+          {/* Game Discovery and Memories Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-1">
+              <GameDiscoveryWidget />
+            </div>
+            <div className="lg:col-span-2">
+              <GamingMemories memories={memories} />
+            </div>
+          </div>
+          
           <ChartsSection />
           <RecentActivity topRated={topRated} />
         </div>

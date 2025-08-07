@@ -85,3 +85,37 @@
     @apply w-8 h-8 flex items-center justify-center rounded-lg;
   }
 }
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Game Discovery Widget Animations */
+@keyframes discovery-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.discovery-progress-animation {
+  animation: discovery-progress 4s linear infinite;
+}
+
+@keyframes float-up {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.float-up-animation {
+  animation: float-up 0.3s ease-out;
+}
+
+@keyframes slide-in-right {
+  0% { transform: translateX(100%); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+.slide-in-right-animation {
+  animation: slide-in-right 0.3s ease-out;
+}
