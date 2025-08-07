@@ -485,16 +485,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Start EA OAuth flow
   app.get("/auth/ea", async (req, res) => {
     try {
+      // Check if EA credentials are available
+      if (!process.env.EA_CLIENT_ID || !process.env.EA_CLIENT_SECRET) {
+        return res.redirect("/platforms?error=ea_api_not_available");
+      }
+      
       // Import at runtime to avoid startup issues if EA credentials are missing
       const { eaOriginAPI } = await import("./ea-origin-api");
       const authUrl = eaOriginAPI.getAuthorizationUrl();
       res.redirect(authUrl);
     } catch (error) {
       console.error("EA OAuth initiation failed:", error);
-      res.status(500).json({ 
-        message: "EA OAuth nicht verfügbar",
-        note: "EA bietet derzeit keine öffentliche API für Gaming-Statistiken an"
-      });
+      res.redirect("/platforms?error=ea_oauth_failed");
     }
   });
 

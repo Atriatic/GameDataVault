@@ -123,6 +123,16 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
     
     if (selectedPlatformConfig?.oauth) {
       // OAuth flow for platforms like EA/Origin and Battle.net
+      if (selectedPlatform === "EA/Origin") {
+        // Special handling for EA/Origin since they don't provide a public API yet
+        toast({
+          title: "EA/Origin API nicht verfügbar",
+          description: "EA bietet derzeit keine öffentliche API für Gaming-Statistiken an. Die Integration ist für zukünftige Verfügbarkeit vorbereitet.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       const authUrl = selectedPlatform === "EA/Origin" ? "/auth/ea" : "/auth/battlenet";
       window.location.href = authUrl;
       return;

@@ -1,10 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 import Sidebar from "@/components/sidebar";
 import PlatformStatus from "@/components/platform-status";
 import IGDBEnrichment from "@/components/igdb-enrichment";
 import { Platform, Game } from "@shared/schema";
 
 export default function Platforms() {
+  const [location] = useLocation();
+  const { toast } = useToast();
+  
   const { data: platforms, isLoading: platformsLoading } = useQuery<Platform[]>({
     queryKey: ["/api/platforms"],
   });
@@ -14,6 +20,62 @@ export default function Platforms() {
   });
 
   const isLoading = platformsLoading || gamesLoading;
+
+  // Handle URL parameters for connection results
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const error = urlParams.get('error');
+    const success = urlParams.get('success');
+
+    if (error) {
+      let title = "Verbindung fehlgeschlagen";
+      let description = "Ein Fehler ist aufgetreten.";
+
+      switch (error) {
+        case 'ea_api_not_available':
+          title = "EA/Origin API nicht verfügbar";
+          description = "EA bietet derzeit keine öffentliche API für Gaming-Statistiken an. Die Integration ist für zukünftige Verfügbarkeit vorbereitet.";
+          break;
+        case 'ea_oauth_failed':
+          title = "EA OAuth fehlgeschlagen";
+          description = "Die Authentifizierung mit EA ist fehlgeschlagen.";
+          break;
+        case 'ea_oauth_denied':
+          title = "EA Berechtigung verweigert";
+          description = "Du hast die Berechtigung für EA verweigert.";
+          break;
+        case 'ea_connection_failed':
+          title = "EA Verbindung fehlgeschlagen";
+          description = "Die Verbindung zu EA konnte nicht hergestellt werden.";
+          break;
+      }
+
+      toast({
+        title,
+        description,
+        variant: "destructive",
+      });
+
+      // Clean URL
+      window.history.replaceState({}, '', '/platforms');
+    }
+
+    if (success) {
+      let description = "Die Plattform wurde erfolgreich verbunden.";
+      
+      if (success === 'ea_connected') {
+        description = "EA/Origin wurde erfolgreich verbunden und Daten werden synchronisiert.";
+      }
+
+      toast({
+        title: "Verbindung erfolgreich",
+        description,
+      });
+
+      // Clean URL
+      window.history.replaceState({}, '', '/platforms');
+    }
+  }, [toast]);
 
   return (
     <div className="min-h-screen bg-[var(--deep-dark)] flex">
