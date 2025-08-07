@@ -3,6 +3,7 @@ import Sidebar from "@/components/sidebar";
 import GameDiscoveryWidget from "@/components/GameDiscoveryWidget";
 import PlatformStatus from "@/components/platform-status";
 import PlatformStatusAnimator from "@/components/platform-status-animator";
+import OneClickPlatformWizard from "@/components/one-click-platform-wizard";
 import StatsOverview from "@/components/stats-overview";
 import GamingMemories from "@/components/gaming-memories";
 import ChartsSection from "@/components/charts-section";
@@ -103,6 +104,7 @@ export default function Dashboard() {
               </p>
             </div>
             <div className="flex items-center space-x-4">
+              <OneClickPlatformWizard />
               <Button
                 onClick={handleRefresh}
                 disabled={isRefreshing}

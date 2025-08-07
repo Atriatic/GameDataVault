@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import Sidebar from "@/components/sidebar";
 import PlatformStatus from "@/components/platform-status";
 import PlatformStatusAnimator from "@/components/platform-status-animator";
+import OneClickPlatformWizard from "@/components/one-click-platform-wizard";
 import IGDBEnrichment from "@/components/igdb-enrichment";
 import { Platform, Game } from "@shared/schema";
 
@@ -113,6 +114,11 @@ export default function Platforms() {
           {/* Interactive Platform Status Animator */}
           <div className="mb-8">
             <PlatformStatusAnimator />
+          </div>
+
+          {/* One-Click Platform Wizard */}
+          <div className="mb-8 text-center">
+            <OneClickPlatformWizard />
           </div>
 
           {isLoading ? (
