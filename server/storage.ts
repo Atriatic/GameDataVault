@@ -305,14 +305,6 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async createAchievement(achievement: InsertAchievement): Promise<Achievement> {
-    const [newAchievement] = await db
-      .insert(achievements)
-      .values(achievement)
-      .returning();
-    return newAchievement;
-  }
-
   async getUserStats(userId: string): Promise<{
     totalGames: number;
     totalPlaytime: number;
@@ -345,6 +337,17 @@ export class DatabaseStorage implements IStorage {
       totalAchievements: achievementsCount.count,
       averageRating: Math.round(ratingAvg.avg * 10) / 10,
     };
+  }
+
+  async getAllGames(): Promise<Game[]> {
+    return await db.select().from(games);
+  }
+
+  async getUserRatings(userId: string): Promise<GameRating[]> {
+    return await db
+      .select()
+      .from(gameRatings)
+      .where(eq(gameRatings.userId, userId));
   }
 }
 

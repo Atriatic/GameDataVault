@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertGameRatingSchema, insertPlatformSchema, insertGameSchema, insertGamingSessionSchema } from "@shared/schema";
 import { z } from "zod";
 import { platformSyncService } from "./platform-sync";
+import { generateGameRecommendations } from "./recommendation-engine";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create a demo user for development
@@ -234,6 +235,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error creating game rating:", error);
       res.status(500).json({ message: "Failed to create rating" });
+    }
+  });
+
+  // Get personalized game recommendations
+  app.get("/api/recommendations", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const recommendations = await generateGameRecommendations(demoUser.id, storage);
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error generating recommendations:", error);
+      res.status(500).json({ error: "Failed to generate recommendations" });
     }
   });
 
