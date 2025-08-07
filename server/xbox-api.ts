@@ -87,11 +87,15 @@ class XboxAPI {
   private refreshToken?: string;
 
   constructor() {
+    // Ensure proper HTTPS URL format for Azure OAuth
     const domain = process.env.REPLIT_DEV_DOMAIN || "http://localhost:5000";
+    const httpsUrl = domain.startsWith('http://') ? domain.replace('http://', 'https://') : 
+                     domain.startsWith('https://') ? domain : `https://${domain}`;
+    
     this.config = {
       clientId: process.env.XBOX_CLIENT_ID || "",
       clientSecret: process.env.XBOX_CLIENT_SECRET || "",
-      redirectUri: `${domain}/auth/xbox/callback`,
+      redirectUri: `${httpsUrl}/auth/xbox/callback`,
       scope: [
         "XboxLive.signin",
         "XboxLive.offline_access", 
