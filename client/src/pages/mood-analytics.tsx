@@ -245,24 +245,24 @@ export default function MoodAnalytics() {
               </div>
 
               {/* Mood Distribution */}
-              <Card className="gaming-card">
+              <Card className="bg-gradient-to-br from-gray-900/80 to-gray-800/60 border-gray-600/40 backdrop-blur-sm">
                 <CardHeader>
                   <CardTitle className="text-white flex items-center space-x-2">
-                    <Brain className="w-5 h-5" />
+                    <Brain className="w-5 h-5 text-blue-400" />
                     <span>Stimmungsverteilung</span>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5">
                   {analytics.moodDistribution.map((mood) => {
                     const moodOption = getMoodOption(mood.mood);
                     const percentage = (mood.count / analytics.moodDistribution.reduce((sum, m) => sum + m.count, 0)) * 100;
                     
                     return (
-                      <div key={mood.mood} className="space-y-2">
+                      <div key={mood.mood} className="space-y-3 p-4 bg-gray-800/40 rounded-xl border border-gray-600/30">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-3">
-                            <span className="text-lg">{moodOption?.label || mood.mood}</span>
-                            <Badge variant="outline" className="text-[var(--steam-light)]">
+                            <span className="text-lg font-medium text-white">{moodOption?.label || mood.mood}</span>
+                            <Badge variant="outline" className="bg-gray-700/50 text-gray-300 border-gray-500/50">
                               {mood.count} Spiele
                             </Badge>
                           </div>
@@ -271,8 +271,15 @@ export default function MoodAnalytics() {
                             <span className="text-white font-semibold">{mood.avgRating}/10</span>
                           </div>
                         </div>
-                        <Progress value={percentage} className="h-2" />
-                        <p className="text-sm text-[var(--steam-light)]">{Math.round(percentage)}% deiner Mood-Bewertungen</p>
+                        <div className="space-y-2">
+                          <div className="w-full bg-gray-700/50 rounded-full h-3">
+                            <div 
+                              className="bg-gradient-to-r from-blue-500 to-purple-500 h-3 rounded-full transition-all duration-500"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                          <p className="text-sm text-gray-400">{Math.round(percentage)}% deiner Mood-Bewertungen</p>
+                        </div>
                       </div>
                     );
                   })}
@@ -281,10 +288,10 @@ export default function MoodAnalytics() {
 
               {/* Context Distribution & Emotional Impact */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <Card className="gaming-card">
+                <Card className="bg-gradient-to-br from-gray-900/80 to-gray-800/60 border-gray-600/40 backdrop-blur-sm">
                   <CardHeader>
                     <CardTitle className="text-white flex items-center space-x-2">
-                      <Users className="w-5 h-5" />
+                      <Users className="w-5 h-5 text-purple-400" />
                       <span>Spiel-Kontext</span>
                     </CardTitle>
                   </CardHeader>
@@ -294,25 +301,30 @@ export default function MoodAnalytics() {
                       const percentage = (context.count / analytics.contextDistribution.reduce((sum, c) => sum + c.count, 0)) * 100;
                       
                       return (
-                        <div key={context.context} className="space-y-2">
+                        <div key={context.context} className="space-y-3 p-3 bg-gray-800/40 rounded-lg border border-gray-600/30">
                           <div className="flex items-center justify-between">
-                            <span className="text-white">{contextOption?.label || context.context}</span>
+                            <span className="text-white font-medium">{contextOption?.label || context.context}</span>
                             <div className="flex items-center space-x-2">
-                              <Badge variant="outline">{context.count}</Badge>
-                              <span className="text-yellow-400">{context.avgRating}/10</span>
+                              <Badge variant="outline" className="bg-gray-700/50 text-gray-300 border-gray-500/50">{context.count}</Badge>
+                              <span className="text-yellow-400 font-semibold">{context.avgRating}/10</span>
                             </div>
                           </div>
-                          <Progress value={percentage} className="h-2" />
+                          <div className="w-full bg-gray-700/50 rounded-full h-2">
+                            <div 
+                              className="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full transition-all duration-500"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
                         </div>
                       );
                     })}
                   </CardContent>
                 </Card>
 
-                <Card className="gaming-card">
+                <Card className="bg-gradient-to-br from-gray-900/80 to-gray-800/60 border-gray-600/40 backdrop-blur-sm">
                   <CardHeader>
                     <CardTitle className="text-white flex items-center space-x-2">
-                      <Target className="w-5 h-5" />
+                      <Target className="w-5 h-5 text-orange-400" />
                       <span>Emotionaler Einfluss</span>
                     </CardTitle>
                   </CardHeader>
@@ -321,27 +333,34 @@ export default function MoodAnalytics() {
                       const percentage = (impact.count / analytics.emotionalImpactTrends.reduce((sum, e) => sum + e.count, 0)) * 100;
                       
                       return (
-                        <div key={impact.impact} className="space-y-2">
+                        <div key={impact.impact} className="space-y-3 p-3 bg-gray-800/40 rounded-lg border border-gray-600/30">
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-2">
-                              <span className="text-white">Level {impact.impact}</span>
+                            <div className="flex items-center space-x-3">
+                              <span className="text-white font-medium">Level {impact.impact}</span>
                               <div className="flex space-x-1">
                                 {[1, 2, 3, 4, 5].map((level) => (
                                   <div
                                     key={level}
-                                    className={`w-3 h-3 rounded-full ${
-                                      impact.impact >= level ? 'bg-[var(--steam-blue)]' : 'bg-gray-600'
+                                    className={`w-4 h-4 rounded-full ${
+                                      impact.impact >= level 
+                                        ? 'bg-gradient-to-br from-orange-400 to-red-500' 
+                                        : 'bg-gray-600'
                                     }`}
                                   />
                                 ))}
                               </div>
                             </div>
                             <div className="flex items-center space-x-2">
-                              <Badge variant="outline">{impact.count}</Badge>
-                              <span className="text-yellow-400">{impact.avgRating}/10</span>
+                              <Badge variant="outline" className="bg-gray-700/50 text-gray-300 border-gray-500/50">{impact.count}</Badge>
+                              <span className="text-yellow-400 font-semibold">{impact.avgRating}/10</span>
                             </div>
                           </div>
-                          <Progress value={percentage} className="h-2" />
+                          <div className="w-full bg-gray-700/50 rounded-full h-2">
+                            <div 
+                              className="bg-gradient-to-r from-orange-500 to-red-500 h-2 rounded-full transition-all duration-500"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
                         </div>
                       );
                     })}

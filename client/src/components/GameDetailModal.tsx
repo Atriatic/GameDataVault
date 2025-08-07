@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Star, Clock, Trophy, Calendar, Heart, Award, Target, Gamepad2 } from "lucide-react";
+import { Star, Clock, Trophy, Calendar, Heart, Award, Target, Gamepad2, Brain } from "lucide-react";
 import { Game, GameRating } from "@shared/schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -393,26 +393,26 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                 </div>
 
                 {/* Mood Tracker Section */}
-                <div className="space-y-4 p-4 bg-[var(--steam-darker)] rounded-lg border border-[var(--steam-blue)]/20">
-                  <h4 className="text-white font-semibold flex items-center space-x-2">
-                    <span>🧠</span>
+                <div className="space-y-4 p-6 bg-gradient-to-br from-gray-900/60 to-gray-800/40 rounded-xl border border-gray-600/30 backdrop-blur-sm">
+                  <h4 className="text-white font-semibold flex items-center space-x-2 text-lg">
+                    <Brain className="w-5 h-5 text-blue-400" />
                     <span>Mood Tracker</span>
                   </h4>
                   
                   {/* Mood Selection */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-[var(--steam-light)]">
+                  <div className="space-y-3">
+                    <label className="text-sm font-medium text-gray-300">
                       Wie hast du dich beim Spielen gefühlt?
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-3">
                       {moodOptions.map((moodOption) => (
                         <button
                           key={moodOption.value}
                           onClick={() => setMood(moodOption.value)}
-                          className={`p-2 rounded-lg text-sm transition-colors ${
+                          className={`p-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                             mood === moodOption.value
-                              ? 'bg-[var(--steam-blue)] text-white'
-                              : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]/20'
+                              ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 scale-105'
+                              : 'bg-gray-800/60 text-gray-300 hover:bg-gray-700/60 hover:text-white border border-gray-600/40'
                           }`}
                           data-testid={`mood-${moodOption.value}`}
                         >
@@ -423,19 +423,19 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                   </div>
 
                   {/* Play Context */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-[var(--steam-light)]">
+                  <div className="space-y-3">
+                    <label className="text-sm font-medium text-gray-300">
                       In welchem Kontext hast du gespielt?
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-3">
                       {contextOptions.map((contextOption) => (
                         <button
                           key={contextOption.value}
                           onClick={() => setPlayContext(contextOption.value)}
-                          className={`p-2 rounded-lg text-sm transition-colors ${
+                          className={`p-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                             playContext === contextOption.value
-                              ? 'bg-[var(--steam-blue)] text-white'
-                              : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]/20'
+                              ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30 scale-105'
+                              : 'bg-gray-800/60 text-gray-300 hover:bg-gray-700/60 hover:text-white border border-gray-600/40'
                           }`}
                           data-testid={`context-${contextOption.value}`}
                         >
@@ -446,21 +446,21 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                   </div>
 
                   {/* Emotional Impact */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-[var(--steam-light)]">
+                  <div className="space-y-3">
+                    <label className="text-sm font-medium text-gray-300">
                       Wie stark hat das Spiel deine Stimmung beeinflusst?
                     </label>
-                    <div className="flex items-center space-x-3">
-                      <span className="text-xs text-[var(--steam-light)]">Wenig</span>
-                      <div className="flex space-x-1">
+                    <div className="flex items-center justify-center space-x-2 py-2">
+                      <span className="text-xs text-gray-400 min-w-[40px]">Wenig</span>
+                      <div className="flex space-x-2">
                         {[1, 2, 3, 4, 5].map((impact) => (
                           <button
                             key={impact}
                             onClick={() => setEmotionalImpact(impact)}
-                            className={`w-8 h-8 rounded-full transition-colors ${
+                            className={`w-10 h-10 rounded-full font-bold text-sm transition-all duration-200 ${
                               emotionalImpact >= impact
-                                ? 'bg-[var(--steam-blue)] text-white'
-                                : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]/20'
+                                ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/30 scale-110'
+                                : 'bg-gray-800/60 text-gray-400 hover:bg-gray-700/60 hover:text-white border border-gray-600/40 hover:scale-105'
                             }`}
                             data-testid={`impact-${impact}`}
                           >
@@ -468,7 +468,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                           </button>
                         ))}
                       </div>
-                      <span className="text-xs text-[var(--steam-light)]">Stark</span>
+                      <span className="text-xs text-gray-400 min-w-[40px] text-right">Stark</span>
                     </div>
                   </div>
                 </div>
@@ -501,12 +501,15 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
 
             {/* Existing Rating Display */}
             {existingRating && (
-              <Card className="bg-[var(--steam-darker)] border-[var(--steam-blue)]/30">
+              <Card className="bg-gradient-to-br from-gray-900/60 to-gray-800/40 border-gray-600/30 backdrop-blur-sm">
                 <CardHeader>
-                  <CardTitle className="text-white text-sm">Aktuelle Bewertung & Mood</CardTitle>
+                  <CardTitle className="text-white text-sm flex items-center space-x-2">
+                    <Brain className="w-4 h-4 text-blue-400" />
+                    <span>Aktuelle Bewertung & Mood</span>
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <div className="flex items-center space-x-2">
                       <Star className="w-4 h-4 text-yellow-400 fill-current" />
                       <span className="text-white font-semibold">{existingRating.rating}/10</span>
@@ -517,47 +520,55 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                     
                     {/* Mood Display */}
                     {existingRating.mood && (
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm text-[var(--steam-light)]">Mood:</span>
-                        <span className="text-sm text-white">
-                          {moodOptions.find(m => m.value === existingRating.mood)?.label || existingRating.mood}
-                        </span>
+                      <div className="p-3 bg-blue-600/20 rounded-lg border border-blue-500/30">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-sm font-medium text-blue-300">Mood:</span>
+                          <span className="text-sm text-white font-medium">
+                            {moodOptions.find(m => m.value === existingRating.mood)?.label || existingRating.mood}
+                          </span>
+                        </div>
                       </div>
                     )}
                     
                     {/* Context Display */}
                     {existingRating.playContext && (
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm text-[var(--steam-light)]">Kontext:</span>
-                        <span className="text-sm text-white">
-                          {contextOptions.find(c => c.value === existingRating.playContext)?.label || existingRating.playContext}
-                        </span>
+                      <div className="p-3 bg-purple-600/20 rounded-lg border border-purple-500/30">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-sm font-medium text-purple-300">Kontext:</span>
+                          <span className="text-sm text-white font-medium">
+                            {contextOptions.find(c => c.value === existingRating.playContext)?.label || existingRating.playContext}
+                          </span>
+                        </div>
                       </div>
                     )}
                     
                     {/* Emotional Impact Display */}
                     {existingRating.emotionalImpact && (
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm text-[var(--steam-light)]">Emotionaler Einfluss:</span>
-                        <div className="flex space-x-1">
-                          {[1, 2, 3, 4, 5].map((impact) => (
-                            <div
-                              key={impact}
-                              className={`w-4 h-4 rounded-full ${
-                                existingRating.emotionalImpact >= impact
-                                  ? 'bg-[var(--steam-blue)]'
-                                  : 'bg-gray-600'
-                              }`}
-                            />
-                          ))}
+                      <div className="p-3 bg-orange-600/20 rounded-lg border border-orange-500/30">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-orange-300">Emotionaler Einfluss:</span>
+                          <div className="flex space-x-1">
+                            {[1, 2, 3, 4, 5].map((impact) => (
+                              <div
+                                key={impact}
+                                className={`w-5 h-5 rounded-full ${
+                                  existingRating.emotionalImpact >= impact
+                                    ? 'bg-gradient-to-br from-orange-400 to-red-500 shadow-sm'
+                                    : 'bg-gray-600'
+                                }`}
+                              />
+                            ))}
+                          </div>
                         </div>
                       </div>
                     )}
                     
                     {existingRating.review && (
-                      <p className="text-sm text-[var(--steam-light)] italic">
-                        "{existingRating.review}"
-                      </p>
+                      <div className="p-3 bg-gray-800/40 rounded-lg border border-gray-600/30">
+                        <p className="text-sm text-gray-300 italic">
+                          "{existingRating.review}"
+                        </p>
+                      </div>
                     )}
                   </div>
                 </CardContent>
