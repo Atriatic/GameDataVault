@@ -12,6 +12,7 @@ import Stats from "@/pages/enhanced-stats";
 import Achievements from "@/pages/achievements";
 import Recommendations from "@/pages/recommendations";
 import MoodAnalytics from "@/pages/mood-analytics";
+import MemoryLane from "@/pages/memory-lane";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/achievements" component={Achievements} />
       <Route path="/recommendations" component={Recommendations} />
       <Route path="/mood" component={MoodAnalytics} />
+      <Route path="/memory-lane" component={MemoryLane} />
       <Route component={NotFound} />
     </Switch>
   );
