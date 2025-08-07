@@ -304,7 +304,7 @@ export default function Games() {
                     <div 
                       key={game.id} 
                       className={`gaming-card p-6 hover:bg-black/30 transition-colors cursor-pointer ${
-                        game.rating?.excludeFromRatings ? 'bg-gray-700/80 border-gray-500 opacity-75' : ''
+                        game.rating?.excludeFromRatings ? 'opacity-50 saturate-50' : ''
                       }`} 
                       onClick={() => setSelectedGame(game)}
                     >
@@ -366,7 +366,7 @@ export default function Games() {
                                   <span className="text-white font-medium">{game.rating.rating}/10</span>
                                 </div>
                               ) : game.rating && game.rating.excludeFromRatings ? (
-                                <span className="text-orange-200 text-sm font-bold bg-orange-900/40 px-2 py-1 rounded">Von Bewertung ausgeschlossen</span>
+                                <span className="text-gray-400 text-xs">Von Bewertung ausgeschlossen</span>
                               ) : (
                                 <span className="text-[var(--steam-light)] text-sm">Noch nicht bewertet</span>
                               )}

@@ -180,7 +180,7 @@ export default function Ratings() {
                       <div 
                         key={game.id} 
                         className={`gaming-card p-6 ${
-                          gameRating?.excludeFromRatings ? 'bg-gray-700/80 border-gray-500 opacity-75' : ''
+                          gameRating?.excludeFromRatings ? 'opacity-50 saturate-50' : ''
                         }`}
                       >
                         <div className="flex items-center justify-between">
@@ -207,7 +207,7 @@ export default function Ratings() {
                                 {gameRating && !gameRating.excludeFromRatings ? (
                                   renderRating(gameRating.rating)
                                 ) : gameRating && gameRating.excludeFromRatings ? (
-                                  <span className="text-orange-200 text-sm font-bold bg-orange-900/40 px-2 py-1 rounded">Von Bewertung ausgeschlossen</span>
+                                  <span className="text-gray-400 text-xs">Von Bewertung ausgeschlossen</span>
                                 ) : (
                                   <span className="text-[var(--steam-light)] text-sm">Noch nicht bewertet</span>
                                 )}
