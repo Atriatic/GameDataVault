@@ -38,6 +38,15 @@ Preferred communication style: Simple, everyday language.
 - Steam: 132 games with 252,234 minutes playtime from authentic API
 - Battle.net: 5 games with 22,193 minutes estimated playtime with achievement data
 
+**Automatic IGDB Integration (Latest):**
+- Implemented automatic IGDB enrichment during platform synchronization
+- New games from Steam and Battle.net APIs are automatically matched with IGDB database entries
+- Auto-enrichment includes: high-resolution cover images, detailed descriptions, genre classifications, release dates, and official ratings
+- Rate-limited IGDB API calls (4 requests/second) during sync process to respect API limits
+- Games marked as "igdbEnriched" to prevent duplicate enrichment attempts
+- Manual enrichment option still available through platform management interface
+- IGDB credentials integrated via environment variables (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET)
+
 **UI/UX Enhancements (Latest):**
 - Enhanced sidebar with black text for active navigation items (improved visibility)
 - Added game counts to platform pages showing number of games per platform

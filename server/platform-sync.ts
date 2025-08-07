@@ -1,6 +1,7 @@
 import { storage } from "./storage";
 import SteamAPI, { type SteamConfig } from "./steam-api";
 import BattleNetAPI, { type BattleNetConfig } from "./battlenet-api";
+import { igdbApi } from "./igdb-api";
 import type { InsertGame, InsertGamingSession, Game } from "@shared/schema";
 
 export interface PlatformSyncResult {
@@ -154,16 +155,62 @@ export class PlatformSyncService {
             userId: userId,
           };
 
+          let gameId: string;
+          
           if (existingGame) {
             // Update existing game with fresh Steam data
             await storage.updateGame(existingGame.id, gameData);
             console.log(`Updated game: ${steamGame.name}`);
             result.gamesUpdated++;
+            gameId = existingGame.id;
           } else {
             // Create new game
-            await storage.createGame(gameData);
+            const newGame = await storage.createGame(gameData);
             console.log(`Added new game: ${steamGame.name}`);
             result.gamesAdded++;
+            gameId = newGame.id;
+          }
+
+          // Automatically enrich with IGDB data if not already enriched
+          if (!existingGame?.igdbEnriched) {
+            try {
+              console.log(`Auto-enriching with IGDB: ${steamGame.name}`);
+              const igdbGame = await igdbApi.searchGame(steamGame.name);
+              
+              if (igdbGame) {
+                const enrichmentData: Partial<Game> = {
+                  description: igdbGame.summary,
+                  genre: igdbGame.genres?.[0]?.name,
+                  igdbId: igdbGame.id,
+                  igdbRating: igdbGame.rating ? Math.round(igdbGame.rating) : null,
+                  igdbEnriched: true,
+                };
+
+                // Handle cover image URL
+                if (igdbGame.cover?.url) {
+                  enrichmentData.coverImage = `https:${igdbGame.cover.url.replace('t_thumb', 't_cover_big')}`;
+                }
+
+                // Handle release date
+                if (igdbGame.first_release_date) {
+                  enrichmentData.releaseDate = new Date(igdbGame.first_release_date * 1000);
+                }
+
+                await storage.updateGame(gameId, enrichmentData);
+                console.log(`✓ IGDB enriched: ${steamGame.name} (Genre: ${enrichmentData.genre})`);
+              } else {
+                // Mark as attempted but not found
+                await storage.updateGame(gameId, { igdbEnriched: true });
+                console.log(`? No IGDB match: ${steamGame.name}`);
+              }
+
+              // Rate limiting for IGDB API (4 requests per second)
+              await new Promise(resolve => setTimeout(resolve, 250));
+            } catch (error) {
+              console.error(`IGDB enrichment failed for ${steamGame.name}:`, error);
+              // Mark as attempted to avoid retries
+              await storage.updateGame(gameId, { igdbEnriched: true });
+            }
           }
         } catch (error) {
           console.error(`Error processing Steam game ${steamGame.name}:`, error);
