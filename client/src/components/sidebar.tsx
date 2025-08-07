@@ -1,4 +1,4 @@
-import { Gamepad2, BarChart3, Clock, Star, TrendingUp, User, Sparkles, Brain, History } from "lucide-react";
+import { Gamepad2, BarChart3, Clock, Star, TrendingUp, User, Sparkles, Brain, History, Award } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 export default function Sidebar() {
@@ -14,6 +14,7 @@ export default function Sidebar() {
     { icon: Sparkles, label: "Empfehlungen", path: "/recommendations", active: location === "/recommendations" },
     { icon: Brain, label: "Mood Analytics", path: "/mood", active: location === "/mood" },
     { icon: History, label: "Memory Lane", path: "/memory-lane", active: location === "/memory-lane" },
+    { icon: Award, label: "Milestones", path: "/milestones", active: location === "/milestones" },
   ];
 
   return (

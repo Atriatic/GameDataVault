@@ -4,6 +4,8 @@ import GameDiscoveryWidget from "@/components/GameDiscoveryWidget";
 import PlatformStatus from "@/components/platform-status";
 import PlatformStatusAnimator from "@/components/platform-status-animator";
 import OneClickPlatformWizard from "@/components/one-click-platform-wizard";
+import GamingMilestoneStickers from "@/components/gaming-milestone-stickers";
+import AnimatedGameTransitionStoryteller from "@/components/animated-game-transition-storyteller";
 import StatsOverview from "@/components/stats-overview";
 import GamingMemories from "@/components/gaming-memories";
 import ChartsSection from "@/components/charts-section";
@@ -130,6 +132,12 @@ export default function Dashboard() {
           
           <StatsOverview stats={stats} />
           
+          {/* Gaming Storyteller */}
+          <AnimatedGameTransitionStoryteller />
+          
+          {/* Milestone Stickers */}
+          <GamingMilestoneStickers />
+
           {/* Game Discovery and Memories Row */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-1">
