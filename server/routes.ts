@@ -401,15 +401,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get achievements with timestamps
+  // Get achievements for a specific game
   app.get("/api/achievements", async (req, res) => {
     try {
       if (!demoUser) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      const achievements = await storage.getUserAchievements(demoUser.id);
-      res.json(achievements);
+      const { gameId } = req.query;
+      
+      if (gameId && typeof gameId === 'string') {
+        // Get achievements for specific game
+        const achievements = await storage.getGameAchievements(gameId);
+        res.json(achievements);
+      } else {
+        // Get all user achievements if no gameId specified
+        const achievements = await storage.getUserAchievements(demoUser.id);
+        res.json(achievements);
+      }
     } catch (error) {
       console.error("Error fetching achievements:", error);
       res.status(500).json({ message: "Failed to fetch achievements" });

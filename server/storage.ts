@@ -39,6 +39,7 @@ export interface IStorage {
 
   // Achievement methods
   getUserAchievements(userId: string): Promise<Achievement[]>;
+  getGameAchievements(gameId: string): Promise<Achievement[]>;
   createAchievement(achievement: InsertAchievement): Promise<Achievement>;
 
   // Statistics methods
@@ -79,6 +80,13 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(platforms)
       .where(eq(platforms.userId, userId));
+  }
+
+  async getGameAchievements(gameId: string): Promise<Achievement[]> {
+    return await db
+      .select()
+      .from(achievements)
+      .where(eq(achievements.gameId, gameId));
   }
 
   async getAllPlatforms(): Promise<Platform[]> {
