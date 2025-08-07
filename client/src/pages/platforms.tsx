@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import Sidebar from "@/components/sidebar";
 import PlatformStatus from "@/components/platform-status";
+import PlatformStatusAnimator from "@/components/platform-status-animator";
 import IGDBEnrichment from "@/components/igdb-enrichment";
 import { Platform, Game } from "@shared/schema";
 
@@ -107,6 +108,11 @@ export default function Platforms() {
             <p className="text-[var(--steam-light)] opacity-75" data-testid="text-page-description">
               Verwalte deine Gaming-Plattform-Verbindungen und synchronisiere deine Spieldaten
             </p>
+          </div>
+
+          {/* Interactive Platform Status Animator */}
+          <div className="mb-8">
+            <PlatformStatusAnimator />
           </div>
 
           {isLoading ? (
