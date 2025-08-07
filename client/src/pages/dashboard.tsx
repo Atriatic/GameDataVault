@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/sidebar";
 import GameDiscoveryWidget from "@/components/GameDiscoveryWidget";
 import PlatformStatus from "@/components/platform-status";
+import PlatformStatusAnimator from "@/components/platform-status-animator";
 import StatsOverview from "@/components/stats-overview";
 import GamingMemories from "@/components/gaming-memories";
 import ChartsSection from "@/components/charts-section";
@@ -122,7 +123,9 @@ export default function Dashboard() {
         </header>
 
         <div className="p-6 space-y-6">
-          <PlatformStatus platforms={platforms} />
+          {/* Interactive Platform Status */}
+          <PlatformStatusAnimator />
+          
           <StatsOverview stats={stats} />
           
           {/* Game Discovery and Memories Row */}
