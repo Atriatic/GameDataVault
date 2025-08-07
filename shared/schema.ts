@@ -51,6 +51,7 @@ export const gameRatings = pgTable("game_ratings", {
   rating: integer("rating").notNull(), // 0-10 rating scale
   review: text("review"),
   isFavorite: boolean("is_favorite").default(false).notNull(),
+  excludeFromRatings: boolean("exclude_from_ratings").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

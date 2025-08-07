@@ -32,6 +32,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const [isFavorite, setIsFavorite] = useState(false);
+  const [excludeFromRatings, setExcludeFromRatings] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -54,7 +55,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
   });
 
   const saveRatingMutation = useMutation({
-    mutationFn: async (ratingData: { rating: number; review: string; isFavorite: boolean }) => {
+    mutationFn: async (ratingData: { rating: number; review: string; isFavorite: boolean; excludeFromRatings: boolean }) => {
       const response = await fetch(`/api/ratings`, {
         method: "POST",
         headers: {
@@ -100,6 +101,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
       setRating(existingRating.rating);
       setReview(existingRating.review || "");
       setIsFavorite(existingRating.isFavorite || false);
+      setExcludeFromRatings(existingRating.excludeFromRatings || false);
     }
   }, [existingRating]);
 
@@ -116,7 +118,8 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
     saveRatingMutation.mutate({
       rating,
       review,
-      isFavorite
+      isFavorite,
+      excludeFromRatings
     });
   };
 
@@ -329,7 +332,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                 </div>
 
                 {/* Favorite Toggle */}
-                <div className="flex items-center space-x-3">
+                <div className="flex flex-col space-y-3">
                   <button
                     onClick={() => setIsFavorite(!isFavorite)}
                     className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
@@ -341,6 +344,20 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                   >
                     <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
                     <span>{isFavorite ? 'Favorit' : 'Als Favorit markieren'}</span>
+                  </button>
+
+                  {/* Exclude from Ratings Toggle */}
+                  <button
+                    onClick={() => setExcludeFromRatings(!excludeFromRatings)}
+                    className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                      excludeFromRatings
+                        ? 'bg-orange-600 text-white'
+                        : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-orange-600/20'
+                    }`}
+                    data-testid="exclude-toggle"
+                  >
+                    <Target className={`w-4 h-4 ${excludeFromRatings ? 'fill-current' : ''}`} />
+                    <span>{excludeFromRatings ? 'Von Bewertung ausgeschlossen' : 'Von Bewertung ausschließen'}</span>
                   </button>
                 </div>
 

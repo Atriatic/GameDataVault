@@ -18,16 +18,25 @@ export default function Ratings() {
     queryKey: ["/api/games"],
   });
 
-  const { data: topRatedGames, isLoading: ratingsLoading } = useQuery<(Game & { rating?: GameRating })[]>({
+  const { data: ratings, isLoading: ratingsLoading } = useQuery<GameRating[]>({
+    queryKey: ["/api/ratings"],
+  });
+
+  const { data: topRatedGames } = useQuery<(Game & { rating?: GameRating })[]>({
     queryKey: ["/api/games/top-rated"],
   });
 
   const isLoading = gamesLoading || ratingsLoading;
 
+  // Helper function to get game rating
+  const getGameRating = (gameId: string) => {
+    return ratings?.find(r => r.gameId === gameId);
+  };
+
   // Filter and sort games
   const filteredGames = games?.filter(game => {
     const matchesSearch = game.title.toLowerCase().includes(searchTerm.toLowerCase());
-    const gameRating = topRatedGames?.find(r => r.id === game.id)?.rating;
+    const gameRating = getGameRating(game.id);
     
     let matchesRating = true;
     if (ratingFilter === "rated") {
@@ -48,11 +57,14 @@ export default function Ratings() {
   }) || [];
 
   const sortedGames = [...filteredGames].sort((a, b) => {
-    const aRating = topRatedGames?.find(r => r.id === a.id)?.rating;
-    const bRating = topRatedGames?.find(r => r.id === b.id)?.rating;
+    const aRating = getGameRating(a.id);
+    const bRating = getGameRating(b.id);
 
     if (sortBy === "rating") {
-      return (bRating?.rating || 0) - (aRating?.rating || 0);
+      // Sort by rating (highest first)
+      const aValue = aRating?.rating || 0;
+      const bValue = bRating?.rating || 0;
+      return bValue - aValue;
     } else if (sortBy === "playtime") {
       return (b.totalPlaytime || 0) - (a.totalPlaytime || 0);
     } else if (sortBy === "name") {
@@ -154,7 +166,7 @@ export default function Ratings() {
                 
                 <div className="grid gap-4">
                   {sortedGames.map((game) => {
-                    const gameRating = topRatedGames?.find(r => r.id === game.id)?.rating;
+                    const gameRating = getGameRating(game.id);
                     return (
                       <div key={game.id} className="gaming-card p-6">
                         <div className="flex items-center justify-between">
