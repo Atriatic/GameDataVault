@@ -33,8 +33,31 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
   const [review, setReview] = useState("");
   const [isFavorite, setIsFavorite] = useState(false);
   const [excludeFromRatings, setExcludeFromRatings] = useState(false);
+  const [mood, setMood] = useState("");
+  const [playContext, setPlayContext] = useState("");
+  const [emotionalImpact, setEmotionalImpact] = useState(3);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  const moodOptions = [
+    { value: "happy", label: "😊 Fröhlich", color: "text-yellow-400" },
+    { value: "relaxed", label: "😌 Entspannt", color: "text-blue-400" },
+    { value: "excited", label: "🤩 Aufgeregt", color: "text-orange-400" },
+    { value: "focused", label: "🎯 Fokussiert", color: "text-purple-400" },
+    { value: "stressed", label: "😤 Gestresst", color: "text-red-400" },
+    { value: "frustrated", label: "😠 Frustriert", color: "text-red-600" },
+    { value: "nostalgic", label: "🥺 Nostalgisch", color: "text-pink-400" },
+    { value: "adventurous", label: "🗺️ Abenteuerlustig", color: "text-green-400" }
+  ];
+
+  const contextOptions = [
+    { value: "solo", label: "🧍 Solo" },
+    { value: "friends", label: "👥 Mit Freunden" },
+    { value: "family", label: "👨‍👩‍👧‍👦 Familie" },
+    { value: "competitive", label: "🏆 Wettkampf" },
+    { value: "casual", label: "😎 Entspannt" },
+    { value: "story_focused", label: "📚 Story-fokussiert" }
+  ];
 
   const { data: existingRating } = useQuery<GameRating>({
     queryKey: ["game-rating", game.id],
@@ -55,7 +78,7 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
   });
 
   const saveRatingMutation = useMutation({
-    mutationFn: async (ratingData: { rating: number; review: string; isFavorite: boolean; excludeFromRatings: boolean }) => {
+    mutationFn: async (ratingData: { rating: number; review: string; isFavorite: boolean; excludeFromRatings: boolean; mood: string; playContext: string; emotionalImpact: number }) => {
       const response = await fetch(`/api/ratings`, {
         method: "POST",
         headers: {
@@ -102,6 +125,9 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
       setReview(existingRating.review || "");
       setIsFavorite(existingRating.isFavorite || false);
       setExcludeFromRatings(existingRating.excludeFromRatings || false);
+      setMood(existingRating.mood || "");
+      setPlayContext(existingRating.playContext || "");
+      setEmotionalImpact(existingRating.emotionalImpact || 3);
     }
   }, [existingRating]);
 
@@ -120,7 +146,10 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
       rating: excludeFromRatings ? 0 : rating, // Set rating to 0 if excluded
       review,
       isFavorite,
-      excludeFromRatings
+      excludeFromRatings,
+      mood,
+      playContext,
+      emotionalImpact,
     });
   };
 
@@ -363,6 +392,87 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                   </button>
                 </div>
 
+                {/* Mood Tracker Section */}
+                <div className="space-y-4 p-4 bg-[var(--steam-darker)] rounded-lg border border-[var(--steam-blue)]/20">
+                  <h4 className="text-white font-semibold flex items-center space-x-2">
+                    <span>🧠</span>
+                    <span>Mood Tracker</span>
+                  </h4>
+                  
+                  {/* Mood Selection */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-[var(--steam-light)]">
+                      Wie hast du dich beim Spielen gefühlt?
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {moodOptions.map((moodOption) => (
+                        <button
+                          key={moodOption.value}
+                          onClick={() => setMood(moodOption.value)}
+                          className={`p-2 rounded-lg text-sm transition-colors ${
+                            mood === moodOption.value
+                              ? 'bg-[var(--steam-blue)] text-white'
+                              : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]/20'
+                          }`}
+                          data-testid={`mood-${moodOption.value}`}
+                        >
+                          {moodOption.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Play Context */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-[var(--steam-light)]">
+                      In welchem Kontext hast du gespielt?
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {contextOptions.map((contextOption) => (
+                        <button
+                          key={contextOption.value}
+                          onClick={() => setPlayContext(contextOption.value)}
+                          className={`p-2 rounded-lg text-sm transition-colors ${
+                            playContext === contextOption.value
+                              ? 'bg-[var(--steam-blue)] text-white'
+                              : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]/20'
+                          }`}
+                          data-testid={`context-${contextOption.value}`}
+                        >
+                          {contextOption.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Emotional Impact */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-[var(--steam-light)]">
+                      Wie stark hat das Spiel deine Stimmung beeinflusst?
+                    </label>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-xs text-[var(--steam-light)]">Wenig</span>
+                      <div className="flex space-x-1">
+                        {[1, 2, 3, 4, 5].map((impact) => (
+                          <button
+                            key={impact}
+                            onClick={() => setEmotionalImpact(impact)}
+                            className={`w-8 h-8 rounded-full transition-colors ${
+                              emotionalImpact >= impact
+                                ? 'bg-[var(--steam-blue)] text-white'
+                                : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]/20'
+                            }`}
+                            data-testid={`impact-${impact}`}
+                          >
+                            {impact}
+                          </button>
+                        ))}
+                      </div>
+                      <span className="text-xs text-[var(--steam-light)]">Stark</span>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Review */}
                 <div className="space-y-3">
                   <label className="text-sm font-medium text-[var(--steam-light)]">
@@ -393,10 +503,10 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
             {existingRating && (
               <Card className="bg-[var(--steam-darker)] border-[var(--steam-blue)]/30">
                 <CardHeader>
-                  <CardTitle className="text-white text-sm">Aktuelle Bewertung</CardTitle>
+                  <CardTitle className="text-white text-sm">Aktuelle Bewertung & Mood</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <Star className="w-4 h-4 text-yellow-400 fill-current" />
                       <span className="text-white font-semibold">{existingRating.rating}/10</span>
@@ -404,6 +514,46 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                         <Heart className="w-4 h-4 text-red-500 fill-current" />
                       )}
                     </div>
+                    
+                    {/* Mood Display */}
+                    {existingRating.mood && (
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm text-[var(--steam-light)]">Mood:</span>
+                        <span className="text-sm text-white">
+                          {moodOptions.find(m => m.value === existingRating.mood)?.label || existingRating.mood}
+                        </span>
+                      </div>
+                    )}
+                    
+                    {/* Context Display */}
+                    {existingRating.playContext && (
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm text-[var(--steam-light)]">Kontext:</span>
+                        <span className="text-sm text-white">
+                          {contextOptions.find(c => c.value === existingRating.playContext)?.label || existingRating.playContext}
+                        </span>
+                      </div>
+                    )}
+                    
+                    {/* Emotional Impact Display */}
+                    {existingRating.emotionalImpact && (
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm text-[var(--steam-light)]">Emotionaler Einfluss:</span>
+                        <div className="flex space-x-1">
+                          {[1, 2, 3, 4, 5].map((impact) => (
+                            <div
+                              key={impact}
+                              className={`w-4 h-4 rounded-full ${
+                                existingRating.emotionalImpact >= impact
+                                  ? 'bg-[var(--steam-blue)]'
+                                  : 'bg-gray-600'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
                     {existingRating.review && (
                       <p className="text-sm text-[var(--steam-light)] italic">
                         "{existingRating.review}"

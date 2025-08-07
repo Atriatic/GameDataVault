@@ -52,6 +52,9 @@ export const gameRatings = pgTable("game_ratings", {
   review: text("review"),
   isFavorite: boolean("is_favorite").default(false).notNull(),
   excludeFromRatings: boolean("exclude_from_ratings").default(false).notNull(),
+  mood: text("mood"), // happy, relaxed, excited, focused, stressed, frustrated, nostalgic, adventurous
+  playContext: text("play_context"), // solo, friends, family, competitive, casual, story_focused
+  emotionalImpact: integer("emotional_impact"), // 1-5 scale how much the game affected mood
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
