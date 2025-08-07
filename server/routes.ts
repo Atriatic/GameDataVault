@@ -1,6 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { steamAPI } from "./steam-api";
+import { battlenetAPI } from "./battlenet-api";
+import { xboxAPI } from "./xbox-api";
+// import { igdbAPI } from "./igdb-api";
 import { insertGameRatingSchema, insertPlatformSchema, insertGameSchema, insertGamingSessionSchema } from "@shared/schema";
 import { z } from "zod";
 import { platformSyncService } from "./platform-sync";
@@ -677,6 +681,203 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
     } catch (error) {
       console.error("EA gaming data sync failed:", error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  // Xbox/Microsoft OAuth Routes
+  // Start Xbox OAuth flow
+  app.get("/auth/xbox", async (req, res) => {
+    try {
+      // Check if Xbox credentials are available
+      if (!process.env.XBOX_CLIENT_ID || !process.env.XBOX_CLIENT_SECRET) {
+        return res.redirect("/platforms?error=xbox_api_not_available");
+      }
+      
+      const authUrl = xboxAPI.getAuthorizationUrl();
+      res.redirect(authUrl);
+    } catch (error) {
+      console.error("Xbox OAuth initiation failed:", error);
+      res.redirect("/platforms?error=xbox_oauth_failed");
+    }
+  });
+
+  // Handle Xbox OAuth callback
+  app.get("/auth/xbox/callback", async (req, res) => {
+    try {
+      const { code, state, error } = req.query;
+
+      if (error) {
+        console.error("Xbox OAuth error:", error);
+        return res.redirect("/platforms?error=xbox_oauth_denied");
+      }
+
+      if (!code || typeof code !== 'string') {
+        return res.redirect("/platforms?error=xbox_oauth_invalid");
+      }
+      
+      // Exchange code for token
+      const tokenData = await xboxAPI.exchangeCodeForToken(code);
+
+      // Find or create Xbox platform
+      let xboxPlatform = await storage.getPlatformByType("Xbox");
+      if (!xboxPlatform) {
+        xboxPlatform = await storage.createPlatform({
+          name: "Xbox",
+          type: "Xbox",
+          userId: demoUser.id,
+          isConnected: true,
+          accessToken: tokenData.access_token,
+          refreshToken: tokenData.refresh_token,
+          lastSync: new Date(),
+        });
+      } else {
+        // Update existing platform with new tokens
+        await storage.updatePlatform(xboxPlatform.id, {
+          isConnected: true,
+          accessToken: tokenData.access_token,
+          refreshToken: tokenData.refresh_token,
+          lastSync: new Date(),
+        });
+      }
+
+      // Set tokens for API usage
+      xboxAPI.setAccessToken(tokenData.access_token, tokenData.refresh_token);
+
+      // Test connection and sync data
+      const connectionTest = await xboxAPI.testConnection();
+      if (connectionTest) {
+        // Sync gaming data in background
+        syncXboxGamingData(xboxPlatform.id);
+      }
+
+      res.redirect("/platforms?success=xbox_connected");
+    } catch (error) {
+      console.error("Xbox OAuth callback error:", error);
+      res.redirect("/platforms?error=xbox_connection_failed");
+    }
+  });
+
+  // Sync Xbox gaming data
+  app.post("/api/platforms/xbox/sync", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const xboxPlatform = await storage.getPlatformByType("Xbox");
+      if (!xboxPlatform || !xboxPlatform.isConnected) {
+        return res.status(400).json({ message: "Xbox platform not connected" });
+      }
+
+      const syncResult = await syncXboxGamingData(xboxPlatform.id);
+      
+      if (syncResult.success) {
+        res.json({
+          message: "Xbox data sync successful",
+          gamesImported: syncResult.gamesImported,
+          achievementsImported: syncResult.achievementsImported
+        });
+      } else {
+        res.status(500).json({
+          message: "Xbox data sync failed",
+          error: syncResult.error
+        });
+      }
+    } catch (error) {
+      console.error("Xbox sync error:", error);
+      res.status(500).json({ message: "Xbox sync failed" });
+    }
+  });
+
+  // Background function to sync Xbox gaming data
+  async function syncXboxGamingData(platformId: string): Promise<{
+    success: boolean;
+    gamesImported?: number;
+    achievementsImported?: number;
+    error?: string;
+  }> {
+    try {
+      // Get gaming data from Xbox
+      const gamingData = await xboxAPI.getUserGamingData(platformId);
+      
+      let gamesImported = 0;
+      let achievementsImported = 0;
+
+      // Import games
+      for (const gameData of gamingData.games) {
+        try {
+          // Check if game already exists
+          const existingGame = await storage.getGameByExternalId(gameData.externalId!, platformId);
+          
+          if (!existingGame) {
+            // Create new game
+            const newGame = await storage.createGame({
+              ...gameData,
+              userId: demoUser.id,
+              platformId: platformId,
+            } as any);
+            
+            // Try to enrich with IGDB data
+            try {
+              const { igdbAPI } = await import("./igdb-api");
+              await igdbAPI.enrichGameData(newGame.id, gameData.title!);
+            } catch (enrichError) {
+              console.warn(`IGDB enrichment failed for ${gameData.title}:`, enrichError);
+            }
+            
+            gamesImported++;
+          } else {
+            // Update existing game with latest playtime
+            await storage.updateGame(existingGame.id, {
+              totalPlaytime: gameData.totalPlaytime,
+              lastPlayed: gameData.lastPlayed,
+            });
+          }
+        } catch (gameError) {
+          console.warn(`Failed to import game ${gameData.title}:`, gameError);
+        }
+      }
+
+      // Import achievements
+      for (const achievementData of gamingData.achievements) {
+        try {
+          // Find the corresponding game
+          const game = await storage.getGameByExternalId(achievementData.gameId!, platformId);
+          if (game) {
+            // Check if achievement already exists
+            const existingAchievement = await storage.getAchievementByName(
+              game.id, 
+              achievementData.name!
+            );
+            
+            if (!existingAchievement) {
+              await storage.createAchievement({
+                ...achievementData,
+                gameId: game.id,
+                userId: demoUser.id,
+              } as any);
+              achievementsImported++;
+            }
+          }
+        } catch (achievementError) {
+          console.warn(`Failed to import achievement ${achievementData.name}:`, achievementError);
+        }
+      }
+
+      // Update platform last sync
+      await storage.updatePlatform(platformId, { lastSync: new Date() });
+
+      return {
+        success: true,
+        gamesImported,
+        achievementsImported
+      };
+    } catch (error) {
+      console.error("Xbox gaming data sync failed:", error);
       return {
         success: false,
         error: error.message

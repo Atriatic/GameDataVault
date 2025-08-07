@@ -43,6 +43,7 @@ export default function PlatformStatus({ platforms }: PlatformStatusProps) {
     { name: "Nintendo", icon: "🎮", color: "#ff6b35", showConnect: true },
     { name: "PlayStation", icon: "🎮", color: "#0070d1", showConnect: true },
     { name: "Battle.net", icon: "🌐", color: "#1f8ff0", showConnect: true },
+    { name: "Xbox", icon: "🎮", color: "#107c10", showConnect: true },
     { name: "EA/Origin", icon: "🔥", color: "#ff6a00", showConnect: true },
   ];
 

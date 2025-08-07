@@ -26,9 +26,9 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
     { value: "Nintendo", label: "Nintendo Switch", icon: "🎮", requiresAuth: false },
     { value: "PlayStation", label: "PlayStation Network", icon: "🎮", requiresAuth: true },
     { value: "Battle.net", label: "Battle.net", icon: "🌐", requiresAuth: true },
-    { value: "EA/Origin", label: "EA Origin / EA App", icon: "🔥", requiresAuth: true, oauth: true },
+    { value: "Xbox", label: "Xbox Live", icon: "🎮", requiresAuth: true, oauth: true },
     { value: "Steam", label: "Steam", icon: "🎮", requiresAuth: true, disabled: false },
-    { value: "Xbox", label: "Xbox Live (Coming Soon)", icon: "🎮", requiresAuth: true, disabled: true },
+    { value: "EA/Origin", label: "EA Origin / EA App", icon: "🔥", requiresAuth: true, oauth: true },
   ];
 
   const connectMutation = useMutation({
@@ -133,7 +133,8 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
         return;
       }
       
-      const authUrl = selectedPlatform === "EA/Origin" ? "/auth/ea" : "/auth/battlenet";
+      const authUrl = selectedPlatform === "EA/Origin" ? "/auth/ea" : 
+                       selectedPlatform === "Xbox" ? "/auth/xbox" : "/auth/battlenet";
       window.location.href = authUrl;
       return;
     }
@@ -269,6 +270,13 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                     <div className="space-y-2">
                       <p className="text-xs text-orange-300">
                         ⚠️ Hinweis: EA bietet derzeit keine öffentliche API an. Diese Integration ist für zukünftige EA API-Verfügbarkeit vorbereitet.
+                      </p>
+                    </div>
+                  )}
+                  {selectedPlatform === "Xbox" && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-green-300">
+                        ✓ Xbox Live API ist verfügbar. Du benötigst einen Microsoft Azure Account für die Authentifizierung.
                       </p>
                     </div>
                   )}

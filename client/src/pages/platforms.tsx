@@ -48,6 +48,22 @@ export default function Platforms() {
           title = "EA Verbindung fehlgeschlagen";
           description = "Die Verbindung zu EA konnte nicht hergestellt werden.";
           break;
+        case 'xbox_api_not_available':
+          title = "Xbox API nicht konfiguriert";
+          description = "Xbox Live API-Zugangsdaten fehlen. Bitte konfiguriere deine Microsoft Azure Anwendung.";
+          break;
+        case 'xbox_oauth_failed':
+          title = "Xbox OAuth fehlgeschlagen";
+          description = "Die Authentifizierung mit Xbox Live ist fehlgeschlagen.";
+          break;
+        case 'xbox_oauth_denied':
+          title = "Xbox Berechtigung verweigert";
+          description = "Du hast die Berechtigung für Xbox Live verweigert.";
+          break;
+        case 'xbox_connection_failed':
+          title = "Xbox Verbindung fehlgeschlagen";
+          description = "Die Verbindung zu Xbox Live konnte nicht hergestellt werden.";
+          break;
       }
 
       toast({
@@ -65,6 +81,8 @@ export default function Platforms() {
       
       if (success === 'ea_connected') {
         description = "EA/Origin wurde erfolgreich verbunden und Daten werden synchronisiert.";
+      } else if (success === 'xbox_connected') {
+        description = "Xbox Live wurde erfolgreich verbunden und Daten werden synchronisiert.";
       }
 
       toast({

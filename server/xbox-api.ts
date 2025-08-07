@@ -1,0 +1,318 @@
+import type { Game, Platform, Achievement } from "@shared/schema";
+
+// Xbox Live API configuration
+const XBOX_API_BASE_URL = "https://xbl.io/api/v2";
+const XBOX_AUTH_URL = "https://login.microsoftonline.com";
+
+interface XboxApiConfig {
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+  scope: string[];
+}
+
+interface XboxTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  token_type: string;
+  scope: string;
+}
+
+interface XboxProfile {
+  gamertag: string;
+  gamerScore: number;
+  accountTier: string;
+  xuid: string;
+  displayPicRaw: string;
+  presenceState: string;
+  presenceText: string;
+}
+
+interface XboxGameEntry {
+  titleId: string;
+  name: string;
+  type: string;
+  devices: string[];
+  displayImage: string;
+  description: string;
+  publisher: string;
+  developer: string;
+  category: string;
+  isBundle: boolean;
+  achievement: {
+    currentAchievements: number;
+    totalAchievements: number;
+    currentGamerscore: number;
+    totalGamerscore: number;
+  };
+  stats: {
+    playtime: {
+      totalMinutes: number;
+    };
+  };
+  lastPlayed: string;
+}
+
+interface XboxAchievement {
+  id: string;
+  name: string;
+  description: string;
+  unlockedDescription: string;
+  icon: string;
+  gamerscore: number;
+  isUnlocked: boolean;
+  unlockTime: string;
+  rarity: {
+    currentCategory: string;
+    currentPercentage: number;
+  };
+  titleAssociations: Array<{
+    name: string;
+    id: string;
+  }>;
+}
+
+interface XboxGameLibrary {
+  titles: XboxGameEntry[];
+  pagingInfo: {
+    continuationToken?: string;
+    totalRecords: number;
+  };
+}
+
+class XboxAPI {
+  private config: XboxApiConfig;
+  private accessToken?: string;
+  private refreshToken?: string;
+
+  constructor() {
+    this.config = {
+      clientId: process.env.XBOX_CLIENT_ID || "",
+      clientSecret: process.env.XBOX_CLIENT_SECRET || "",
+      redirectUri: `${process.env.REPLIT_DEV_DOMAIN || "http://localhost:5000"}/auth/xbox/callback`,
+      scope: [
+        "Xboxlive.signin",
+        "Xboxlive.offline_access",
+        "https://graph.microsoft.com/User.Read"
+      ],
+    };
+  }
+
+  // Generate OAuth authorization URL
+  getAuthorizationUrl(): string {
+    const state = Math.random().toString(36).substring(2, 15);
+    const params = new URLSearchParams({
+      client_id: this.config.clientId,
+      response_type: "code",
+      redirect_uri: this.config.redirectUri,
+      scope: this.config.scope.join(" "),
+      state: state,
+      response_mode: "query"
+    });
+
+    return `${XBOX_AUTH_URL}/common/oauth2/v2.0/authorize?${params.toString()}`;
+  }
+
+  // Exchange authorization code for access token
+  async exchangeCodeForToken(code: string): Promise<XboxTokenResponse> {
+    const tokenUrl = `${XBOX_AUTH_URL}/common/oauth2/v2.0/token`;
+    
+    const body = new URLSearchParams({
+      client_id: this.config.clientId,
+      client_secret: this.config.clientSecret,
+      code: code,
+      grant_type: "authorization_code",
+      redirect_uri: this.config.redirectUri,
+    });
+
+    const response = await fetch(tokenUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Xbox token exchange failed: ${response.status} ${errorText}`);
+    }
+
+    return await response.json();
+  }
+
+  // Set access token for authenticated requests
+  setAccessToken(accessToken: string, refreshToken?: string): void {
+    this.accessToken = accessToken;
+    this.refreshToken = refreshToken;
+  }
+
+  // Make authenticated request to Xbox API
+  private async makeAuthenticatedRequest(endpoint: string): Promise<any> {
+    if (!this.accessToken) {
+      throw new Error("No access token available for Xbox API");
+    }
+
+    const response = await fetch(`${XBOX_API_BASE_URL}${endpoint}`, {
+      headers: {
+        Authorization: `Bearer ${this.accessToken}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Xbox API request failed: ${response.status} ${errorText}`);
+    }
+
+    return await response.json();
+  }
+
+  // Test API connection
+  async testConnection(): Promise<boolean> {
+    try {
+      await this.getUserProfile();
+      return true;
+    } catch (error) {
+      console.error("Xbox API connection test failed:", error);
+      return false;
+    }
+  }
+
+  // Get user profile information
+  async getUserProfile(): Promise<XboxProfile> {
+    const response = await this.makeAuthenticatedRequest("/account");
+    return response;
+  }
+
+  // Get user's game library
+  async getGameLibrary(): Promise<XboxGameLibrary> {
+    const response = await this.makeAuthenticatedRequest("/player/games");
+    return response;
+  }
+
+  // Get achievements for a specific game
+  async getGameAchievements(titleId: string): Promise<XboxAchievement[]> {
+    const response = await this.makeAuthenticatedRequest(`/player/achievements/${titleId}`);
+    return response.achievements || [];
+  }
+
+  // Get user's recent activity
+  async getRecentActivity(): Promise<any> {
+    const response = await this.makeAuthenticatedRequest("/player/recent-players");
+    return response;
+  }
+
+  // Convert Xbox game data to our internal format
+  convertToInternalFormat(xboxGame: XboxGameEntry, platformId: string): Partial<Game> {
+    return {
+      title: xboxGame.name,
+      platformId: platformId,
+      totalPlaytime: xboxGame.stats?.playtime?.totalMinutes || 0,
+      coverImage: xboxGame.displayImage,
+      externalId: xboxGame.titleId,
+      description: xboxGame.description,
+      genre: xboxGame.category,
+      publisher: xboxGame.publisher,
+      developer: xboxGame.developer,
+      lastPlayed: xboxGame.lastPlayed ? new Date(xboxGame.lastPlayed) : undefined,
+    };
+  }
+
+  // Convert Xbox achievements to our internal format
+  convertAchievementsToInternalFormat(xboxAchievements: XboxAchievement[], gameId: string): Partial<Achievement>[] {
+    return xboxAchievements.map(achievement => ({
+      name: achievement.name,
+      description: achievement.description,
+      gameId: gameId,
+      unlocked: achievement.isUnlocked,
+      unlockedAt: achievement.isUnlocked && achievement.unlockTime ? new Date(achievement.unlockTime) : undefined,
+      iconUrl: achievement.icon,
+      rarity: achievement.rarity?.currentPercentage ? achievement.rarity.currentPercentage / 100 : undefined,
+      points: achievement.gamerscore,
+    }));
+  }
+
+  // Get comprehensive user gaming data
+  async getUserGamingData(platformId: string): Promise<{
+    profile: XboxProfile;
+    games: Partial<Game>[];
+    achievements: Partial<Achievement>[];
+  }> {
+    try {
+      const [profile, library] = await Promise.all([
+        this.getUserProfile(),
+        this.getGameLibrary(),
+      ]);
+
+      const games: Partial<Game>[] = [];
+      const achievements: Partial<Achievement>[] = [];
+
+      // Process each game and get detailed stats
+      for (const xboxGame of library.titles) {
+        const internalGame = this.convertToInternalFormat(xboxGame, platformId);
+        games.push(internalGame);
+
+        // Get achievements for this game if it has any
+        if (xboxGame.achievement && xboxGame.achievement.totalAchievements > 0) {
+          try {
+            const gameAchievements = await this.getGameAchievements(xboxGame.titleId);
+            const internalAchievements = this.convertAchievementsToInternalFormat(gameAchievements, xboxGame.titleId);
+            achievements.push(...internalAchievements);
+          } catch (error) {
+            console.warn(`Failed to fetch achievements for game ${xboxGame.name}:`, error);
+          }
+        }
+
+        // Add small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+
+      return {
+        profile,
+        games,
+        achievements,
+      };
+    } catch (error) {
+      console.error("Error fetching Xbox gaming data:", error);
+      throw error;
+    }
+  }
+
+  // Refresh access token using refresh token
+  async refreshAccessToken(): Promise<XboxTokenResponse> {
+    if (!this.refreshToken) {
+      throw new Error("No refresh token available");
+    }
+
+    const tokenUrl = `${XBOX_AUTH_URL}/common/oauth2/v2.0/token`;
+    
+    const body = new URLSearchParams({
+      client_id: this.config.clientId,
+      client_secret: this.config.clientSecret,
+      refresh_token: this.refreshToken,
+      grant_type: "refresh_token",
+    });
+
+    const response = await fetch(tokenUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Xbox token refresh failed: ${response.status} ${errorText}`);
+    }
+
+    const tokenData = await response.json();
+    this.setAccessToken(tokenData.access_token, tokenData.refresh_token);
+    return tokenData;
+  }
+}
+
+export const xboxAPI = new XboxAPI();
