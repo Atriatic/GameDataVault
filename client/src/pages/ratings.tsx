@@ -179,7 +179,7 @@ export default function Ratings() {
                     return (
                       <div 
                         key={game.id} 
-                        className={`gaming-card p-6 ${
+                        className={`gaming-card p-6 transition-all duration-300 hover:scale-[1.01] hover:shadow-lg hover:shadow-black/10 hover:bg-black/20 ${
                           gameRating?.excludeFromRatings ? 'opacity-50 saturate-50' : ''
                         }`}
                       >

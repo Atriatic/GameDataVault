@@ -55,18 +55,25 @@ export default function Games() {
       const platform = platforms.find(p => p.id === game.platformId);
       const rating = getGameRating(game.id);
       
-      // Bestimme Genre basierend auf Spielname (Demo-Logic)
-      let genre = "Action";
-      if (game.title.toLowerCase().includes("zelda") || game.title.toLowerCase().includes("mario")) {
-        genre = "Adventure";
-      } else if (game.title.toLowerCase().includes("fifa") || game.title.toLowerCase().includes("sports")) {
-        genre = "Sport";
-      } else if (game.title.toLowerCase().includes("wow") || game.title.toLowerCase().includes("diablo")) {
-        genre = "RPG";
-      } else if (game.title.toLowerCase().includes("overwatch") || game.title.toLowerCase().includes("apex")) {
-        genre = "Shooter";
-      } else if (game.title.toLowerCase().includes("spider-man") || game.title.toLowerCase().includes("god of war")) {
-        genre = "Action-Adventure";
+      // Bestimme Genre basierend auf Spielname und IGDB-Daten
+      let genre = game.genres || "Action";
+      if (typeof genre === 'string' && genre.includes(',')) {
+        genre = genre.split(',')[0].trim(); // Nimm das erste Genre
+      }
+      
+      // Fallback für Spiele ohne Genre-Daten
+      if (!genre || genre === "Action") {
+        if (game.title.toLowerCase().includes("zelda") || game.title.toLowerCase().includes("mario")) {
+          genre = "Adventure";
+        } else if (game.title.toLowerCase().includes("fifa") || game.title.toLowerCase().includes("sports")) {
+          genre = "Sport";
+        } else if (game.title.toLowerCase().includes("wow") || game.title.toLowerCase().includes("diablo")) {
+          genre = "RPG";
+        } else if (game.title.toLowerCase().includes("overwatch") || game.title.toLowerCase().includes("apex")) {
+          genre = "Shooter";
+        } else if (game.title.toLowerCase().includes("spider-man") || game.title.toLowerCase().includes("god of war")) {
+          genre = "Action-Adventure";
+        }
       }
 
       return {
@@ -155,6 +162,24 @@ export default function Games() {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
     return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  };
+
+  // Genre-spezifische Farbpalette
+  const getGenreColors = (genre: string) => {
+    const colors = {
+      'Action': { bg: 'from-red-900/20 to-orange-900/20', border: 'border-red-600/30', text: 'text-red-300' },
+      'Adventure': { bg: 'from-green-900/20 to-emerald-900/20', border: 'border-green-600/30', text: 'text-green-300' },
+      'RPG': { bg: 'from-purple-900/20 to-violet-900/20', border: 'border-purple-600/30', text: 'text-purple-300' },
+      'Shooter': { bg: 'from-gray-900/20 to-slate-900/20', border: 'border-gray-600/30', text: 'text-gray-300' },
+      'Sport': { bg: 'from-blue-900/20 to-cyan-900/20', border: 'border-blue-600/30', text: 'text-blue-300' },
+      'Racing': { bg: 'from-yellow-900/20 to-amber-900/20', border: 'border-yellow-600/30', text: 'text-yellow-300' },
+      'Strategy': { bg: 'from-indigo-900/20 to-blue-900/20', border: 'border-indigo-600/30', text: 'text-indigo-300' },
+      'Simulation': { bg: 'from-teal-900/20 to-cyan-900/20', border: 'border-teal-600/30', text: 'text-teal-300' },
+      'Puzzle': { bg: 'from-pink-900/20 to-rose-900/20', border: 'border-pink-600/30', text: 'text-pink-300' },
+      'Horror': { bg: 'from-red-950/30 to-black/30', border: 'border-red-800/40', text: 'text-red-400' }
+    };
+    
+    return colors[genre as keyof typeof colors] || colors['Action'];
   };
 
   return (
@@ -303,7 +328,7 @@ export default function Games() {
                   {filteredAndSortedGames.map((game) => (
                     <div 
                       key={game.id} 
-                      className={`gaming-card p-6 hover:bg-black/30 transition-colors cursor-pointer ${
+                      className={`gaming-card p-6 cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-black/20 bg-gradient-to-r ${getGenreColors(game.genre).bg} hover:from-black/40 hover:to-gray-900/40 ${getGenreColors(game.genre).border} ${
                         game.rating?.excludeFromRatings ? 'opacity-50 saturate-50' : ''
                       }`} 
                       onClick={() => setSelectedGame(game)}
@@ -334,7 +359,7 @@ export default function Games() {
                                 <Badge variant="outline" className="border-[var(--steam-medium)] text-[var(--steam-light)]">
                                   {game.platformName}
                                 </Badge>
-                                <Badge variant="outline" className="border-[var(--steam-medium)] text-[var(--steam-light)]">
+                                <Badge variant="outline" className={`${getGenreColors(game.genre).border} ${getGenreColors(game.genre).text}`}>
                                   {game.genre}
                                 </Badge>
                               </div>

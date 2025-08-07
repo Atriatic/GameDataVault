@@ -68,6 +68,9 @@ Preferred communication style: Simple, everyday language.
 - Rating buttons become disabled/grayed out when "exclude from ratings" is selected
 - Updated "My Games" page to display proper 10-point rating system instead of legacy 5-star system
 - Fixed sorting arrows functionality across all pages to correctly respond to ascending/descending order
+- Implemented subtle hover effects for game cards: scale animation, shadow effects, and smooth transitions
+- Added adaptive color scheme based on game genres with 10 distinct color palettes (Action=red, RPG=purple, etc.)
+- Enhanced visual hierarchy with genre-specific badges and background gradients
 
 ## System Architecture
 
