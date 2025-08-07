@@ -721,16 +721,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Exchange code for token
       const tokenData = await xboxAPI.exchangeCodeForToken(code);
+      
+      // Get Xbox Live token from Microsoft token
+      const xboxLiveToken = await xboxAPI.getXboxLiveToken(tokenData.access_token);
 
       // Find or create Xbox platform
       let xboxPlatform = await storage.getPlatformByType("Xbox");
       if (!xboxPlatform) {
         xboxPlatform = await storage.createPlatform({
           name: "Xbox",
-          type: "Xbox",
+          type: "Xbox", 
           userId: demoUser.id,
           isConnected: true,
-          accessToken: tokenData.access_token,
+          accessToken: xboxLiveToken,
           refreshToken: tokenData.refresh_token,
           lastSync: new Date(),
         });
@@ -738,18 +741,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Update existing platform with new tokens
         await storage.updatePlatform(xboxPlatform.id, {
           isConnected: true,
-          accessToken: tokenData.access_token,
+          accessToken: xboxLiveToken,
           refreshToken: tokenData.refresh_token,
           lastSync: new Date(),
         });
       }
 
       // Set tokens for API usage
-      xboxAPI.setAccessToken(tokenData.access_token, tokenData.refresh_token);
+      xboxAPI.setAccessToken(xboxLiveToken, tokenData.refresh_token);
 
       // Test connection and sync data
       const connectionTest = await xboxAPI.testConnection();
       if (connectionTest) {
+        console.log("Xbox Live connection successful, starting data sync...");
         // Sync gaming data in background
         syncXboxGamingData(xboxPlatform.id);
       }

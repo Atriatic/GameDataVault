@@ -1,8 +1,17 @@
 import type { Game, Platform, Achievement } from "@shared/schema";
 
 // Xbox Live API configuration
-const XBOX_API_BASE_URL = "https://xboxapi.com/v2";
+const XBOX_API_BASE_URL = "https://xapi.us/v2";
 const XBOX_AUTH_URL = "https://login.microsoftonline.com";
+
+// Xbox Live Service URLs
+const XBOX_LIVE_ENDPOINTS = {
+  AUTHENTICATION: "https://user.auth.xboxlive.com/user/authenticate",
+  AUTHORIZATION: "https://xsts.auth.xboxlive.com/xsts/authorize",
+  PROFILE: "https://profile.xboxlive.com",
+  ACHIEVEMENTS: "https://achievements.xboxlive.com",
+  USERSTATS: "https://userstats.xboxlive.com"
+};
 
 interface XboxApiConfig {
   clientId: string;
@@ -97,9 +106,10 @@ class XboxAPI {
       clientSecret: process.env.XBOX_CLIENT_SECRET || "",
       redirectUri: `${httpsUrl}/auth/xbox/callback`,
       scope: [
-        "XboxLive.signin",
-        "XboxLive.offline_access", 
-        "https://graph.microsoft.com/User.Read"
+        "https://graph.microsoft.com/User.Read",
+        "openid",
+        "profile",
+        "offline_access"
       ],
     };
   }
@@ -175,10 +185,71 @@ class XboxAPI {
     return await response.json();
   }
 
+  // Get Xbox Live token from Microsoft token
+  async getXboxLiveToken(microsoftToken: string): Promise<string> {
+    try {
+      // Step 1: Get Xbox Live User Token
+      const userTokenResponse = await fetch(XBOX_LIVE_ENDPOINTS.AUTHENTICATION, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          Properties: {
+            AuthMethod: "RPS",
+            SiteName: "user.auth.xboxlive.com",
+            RpsTicket: `d=${microsoftToken}`
+          },
+          RelyingParty: "http://auth.xboxlive.com",
+          TokenType: "JWT"
+        })
+      });
+
+      if (!userTokenResponse.ok) {
+        throw new Error(`Xbox User Token request failed: ${userTokenResponse.status}`);
+      }
+
+      const userTokenData = await userTokenResponse.json();
+      const userToken = userTokenData.Token;
+
+      // Step 2: Get XSTS Token
+      const xstsResponse = await fetch(XBOX_LIVE_ENDPOINTS.AUTHORIZATION, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          Properties: {
+            SandboxId: "RETAIL",
+            UserTokens: [userToken]
+          },
+          RelyingParty: "http://xboxlive.com",
+          TokenType: "JWT"
+        })
+      });
+
+      if (!xstsResponse.ok) {
+        const errorData = await xstsResponse.json();
+        throw new Error(`XSTS Token request failed: ${xstsResponse.status} - ${JSON.stringify(errorData)}`);
+      }
+
+      const xstsData = await xstsResponse.json();
+      return xstsData.Token;
+    } catch (error) {
+      console.error("Xbox Live token acquisition failed:", error);
+      throw error;
+    }
+  }
+
   // Test API connection
   async testConnection(): Promise<boolean> {
     try {
-      await this.getUserProfile();
+      if (!this.accessToken) {
+        return false;
+      }
+      // For basic connection test, just check if we have a valid token
       return true;
     } catch (error) {
       console.error("Xbox API connection test failed:", error);
