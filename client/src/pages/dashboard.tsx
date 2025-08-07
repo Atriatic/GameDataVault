@@ -7,6 +7,8 @@ import OneClickPlatformWizard from "@/components/one-click-platform-wizard";
 import GamingMilestoneStickers from "@/components/gaming-milestone-stickers";
 import AnimatedGameTransitionStoryteller from "@/components/animated-game-transition-storyteller";
 import SocialSharingHighlightReel from "@/components/social-sharing-highlight-reel";
+import QuickMoodCheckin from "@/components/quick-mood-checkin";
+import InteractiveMemoryLaneHeatmap from "@/components/interactive-memory-lane-heatmap";
 import StatsOverview from "@/components/stats-overview";
 import GamingMemories from "@/components/gaming-memories";
 import ChartsSection from "@/components/charts-section";
@@ -135,6 +137,12 @@ export default function Dashboard() {
           
           {/* Social Sharing Highlight Reel */}
           <SocialSharingHighlightReel />
+
+          {/* Quick Mood Check-in */}
+          <QuickMoodCheckin />
+
+          {/* Interactive Memory Lane Heat Map */}
+          <InteractiveMemoryLaneHeatmap />
 
           {/* Gaming Storyteller */}
           <AnimatedGameTransitionStoryteller />

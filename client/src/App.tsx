@@ -11,8 +11,8 @@ import Ratings from "@/pages/ratings";
 import Stats from "@/pages/enhanced-stats";
 import Achievements from "@/pages/achievements";
 import Recommendations from "@/pages/recommendations";
-import MoodAnalytics from "@/pages/mood-analytics";
-import MemoryLane from "@/pages/memory-lane";
+import MoodAnalytics from "@/pages/mood-analytics-simple";
+import MemoryLane from "@/pages/memory-lane-simple";
 import Milestones from "@/pages/milestones";
 import NotFound from "@/pages/not-found";
 
