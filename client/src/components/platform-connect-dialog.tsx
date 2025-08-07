@@ -26,7 +26,7 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
     { value: "Nintendo", label: "Nintendo Switch", icon: "🎮", requiresAuth: false },
     { value: "PlayStation", label: "PlayStation Network", icon: "🎮", requiresAuth: true },
     { value: "Battle.net", label: "Battle.net", icon: "🌐", requiresAuth: true },
-    { value: "EA Origin", label: "EA Origin / EA Play", icon: "🔥", requiresAuth: true },
+    { value: "EA/Origin", label: "EA Origin / EA App", icon: "🔥", requiresAuth: true, oauth: true },
     { value: "Steam", label: "Steam", icon: "🎮", requiresAuth: true, disabled: false },
     { value: "Xbox", label: "Xbox Live (Coming Soon)", icon: "🎮", requiresAuth: true, disabled: true },
   ];
@@ -119,12 +119,28 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
       }
     }
 
-    connectMutation.mutate({
-      name: selectedPlatform,
-      apiKey: apiKey || undefined,
-      username: username || undefined,
-      steamId: steamId || undefined,
-    });
+    const selectedPlatformConfig = availablePlatforms.find(p => p.value === selectedPlatform);
+    
+    if (selectedPlatformConfig?.oauth) {
+      // OAuth flow for platforms like EA/Origin and Battle.net
+      const authUrl = selectedPlatform === "EA/Origin" ? "/auth/ea" : "/auth/battlenet";
+      window.location.href = authUrl;
+      return;
+    }
+
+    if (selectedPlatform === "Steam") {
+      // Special handling for Steam
+      connectMutation.mutate({
+        name: selectedPlatform,
+        steamId: steamId,
+      });
+    } else {
+      connectMutation.mutate({
+        name: selectedPlatform,
+        apiKey: apiKey,
+        username: username,
+      });
+    }
   };
 
   const resetForm = () => {
@@ -230,36 +246,55 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="apiKey" className="text-white">
-                  {selectedPlatform === "Steam" ? "Steam Web API Key" : 
-                   selectedPlatform === "Battle.net" ? "Battle.net Client ID" : 
-                   "API Key (optional)"}
-                </Label>
-                <Input
-                  id="apiKey"
-                  type="password"
-                  placeholder={
-                    selectedPlatform === "Steam" ? 
-                    "Steam Web API Key von steamcommunity.com/dev/apikey" :
-                    selectedPlatform === "Battle.net" ?
-                    "Battle.net Client ID von develop.battle.net" :
-                    "API-Schlüssel für erweiterte Features"
-                  }
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
-                  data-testid="input-api-key"
-                />
-                <p className="text-xs text-[var(--steam-light)] opacity-75">
-                  {selectedPlatform === "Steam" ? 
-                    "Erforderlich für Steam-Integration. Besuche steamcommunity.com/dev/apikey" :
-                    selectedPlatform === "Battle.net" ?
-                    "Erforderlich für Battle.net-Integration. Erstelle eine App auf develop.battle.net" :
-                    "Für Demo-Zwecke werden Beispieldaten verwendet"
-                  }
-                </p>
-              </div>
+              {selectedPlatformData?.oauth ? (
+                <div className="space-y-3 p-4 bg-orange-600/10 rounded-lg border border-orange-500/30">
+                  <h4 className="text-sm font-semibold text-orange-400 flex items-center space-x-2">
+                    <span>🔗</span>
+                    <span>OAuth-Authentifizierung</span>
+                  </h4>
+                  <p className="text-sm text-gray-300">
+                    Diese Plattform verwendet eine sichere OAuth-Verbindung. Du wirst zur offiziellen {selectedPlatform}-Website weitergeleitet.
+                  </p>
+                  {selectedPlatform === "EA/Origin" && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-orange-300">
+                        ⚠️ Hinweis: EA bietet derzeit keine öffentliche API an. Diese Integration ist für zukünftige EA API-Verfügbarkeit vorbereitet.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label htmlFor="apiKey" className="text-white">
+                    {selectedPlatform === "Steam" ? "Steam Web API Key" : 
+                     selectedPlatform === "Battle.net" ? "Battle.net Client ID" : 
+                     "API Key (optional)"}
+                  </Label>
+                  <Input
+                    id="apiKey"
+                    type="password"
+                    placeholder={
+                      selectedPlatform === "Steam" ? 
+                      "Steam Web API Key von steamcommunity.com/dev/apikey" :
+                      selectedPlatform === "Battle.net" ?
+                      "Battle.net Client ID von develop.battle.net" :
+                      "API-Schlüssel für erweiterte Features"
+                    }
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    className="bg-[var(--deep-dark)] border-[var(--steam-medium)] text-white"
+                    data-testid="input-api-key"
+                  />
+                  <p className="text-xs text-[var(--steam-light)] opacity-75">
+                    {selectedPlatform === "Steam" ? 
+                      "Erforderlich für Steam-Integration. Besuche steamcommunity.com/dev/apikey" :
+                      selectedPlatform === "Battle.net" ?
+                      "Erforderlich für Battle.net-Integration. Erstelle eine App auf develop.battle.net" :
+                      "Für Demo-Zwecke werden Beispieldaten verwendet"
+                    }
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -287,7 +322,9 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
               className="bg-[var(--steam-blue)] hover:bg-[var(--steam-blue)]/80 text-white"
               data-testid="button-connect"
             >
-              {connectMutation.isPending ? "Verbindet..." : "Verbinden"}
+              {connectMutation.isPending ? "Verbindet..." : 
+               selectedPlatformData?.oauth ? "OAuth-Verbindung starten" : 
+               "Verbinden"}
             </Button>
           </div>
         </div>

@@ -43,11 +43,18 @@ export default function PlatformStatus({ platforms }: PlatformStatusProps) {
     { name: "Nintendo", icon: "🎮", color: "#ff6b35", showConnect: true },
     { name: "PlayStation", icon: "🎮", color: "#0070d1", showConnect: true },
     { name: "Battle.net", icon: "🌐", color: "#1f8ff0", showConnect: true },
-    { name: "EA Origin", icon: "🔥", color: "#ff6a00", showConnect: true },
+    { name: "EA/Origin", icon: "🔥", color: "#ff6a00", showConnect: true },
   ];
 
   const getPlatformStatus = (configName: string) => {
-    const platform = platforms?.find(p => p.name.toLowerCase() === configName.toLowerCase());
+    // Handle EA/Origin name variations
+    const normalizedName = configName.toLowerCase();
+    const platform = platforms?.find(p => {
+      const platformName = p.name.toLowerCase();
+      return platformName === normalizedName || 
+             (normalizedName === "ea/origin" && platformName === "ea/origin") ||
+             (normalizedName === "ea origin" && platformName === "ea/origin");
+    });
     return platform;
   };
 

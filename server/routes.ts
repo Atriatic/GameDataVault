@@ -478,6 +478,210 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // EA/Origin OAuth Routes
+  // Note: EA does not currently provide a public API, but these routes
+  // are ready for when EA releases their gaming statistics API
+
+  // Start EA OAuth flow
+  app.get("/auth/ea", async (req, res) => {
+    try {
+      // Import at runtime to avoid startup issues if EA credentials are missing
+      const { eaOriginAPI } = await import("./ea-origin-api");
+      const authUrl = eaOriginAPI.getAuthorizationUrl();
+      res.redirect(authUrl);
+    } catch (error) {
+      console.error("EA OAuth initiation failed:", error);
+      res.status(500).json({ 
+        message: "EA OAuth nicht verfügbar",
+        note: "EA bietet derzeit keine öffentliche API für Gaming-Statistiken an"
+      });
+    }
+  });
+
+  // Handle EA OAuth callback
+  app.get("/auth/ea/callback", async (req, res) => {
+    try {
+      const { code, state, error } = req.query;
+
+      if (error) {
+        console.error("EA OAuth error:", error);
+        return res.redirect("/platforms?error=ea_oauth_denied");
+      }
+
+      if (!code || typeof code !== 'string') {
+        return res.redirect("/platforms?error=ea_oauth_invalid");
+      }
+
+      const { eaOriginAPI } = await import("./ea-origin-api");
+      
+      // Exchange code for token
+      const tokenData = await eaOriginAPI.exchangeCodeForToken(code);
+
+      // Find or create EA platform
+      let eaPlatform = await storage.getPlatformByType("EA/Origin");
+      if (!eaPlatform) {
+        eaPlatform = await storage.createPlatform({
+          name: "EA/Origin",
+          type: "EA/Origin",
+          userId: demoUser.id,
+          isConnected: true,
+          accessToken: tokenData.access_token,
+          refreshToken: tokenData.refresh_token,
+          lastSync: new Date(),
+        });
+      } else {
+        // Update existing platform with new tokens
+        await storage.updatePlatform(eaPlatform.id, {
+          isConnected: true,
+          accessToken: tokenData.access_token,
+          refreshToken: tokenData.refresh_token,
+          lastSync: new Date(),
+        });
+      }
+
+      // Set tokens for API usage
+      eaOriginAPI.setAccessToken(tokenData.access_token, tokenData.refresh_token);
+
+      // Test connection and sync data
+      const connectionTest = await eaOriginAPI.testConnection();
+      if (connectionTest) {
+        // Sync gaming data in background
+        syncEAGamingData(eaPlatform.id);
+      }
+
+      res.redirect("/platforms?success=ea_connected");
+    } catch (error) {
+      console.error("EA OAuth callback error:", error);
+      res.redirect("/platforms?error=ea_connection_failed");
+    }
+  });
+
+  // Sync EA gaming data
+  app.post("/api/platforms/ea/sync", async (req, res) => {
+    try {
+      if (!demoUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const eaPlatform = await storage.getPlatformByType("EA/Origin");
+      if (!eaPlatform || !eaPlatform.isConnected) {
+        return res.status(400).json({ message: "EA platform not connected" });
+      }
+
+      const syncResult = await syncEAGamingData(eaPlatform.id);
+      
+      if (syncResult.success) {
+        res.json({
+          message: "EA data sync successful",
+          gamesImported: syncResult.gamesImported,
+          achievementsImported: syncResult.achievementsImported
+        });
+      } else {
+        res.status(500).json({
+          message: "EA data sync failed",
+          error: syncResult.error
+        });
+      }
+    } catch (error) {
+      console.error("EA sync error:", error);
+      res.status(500).json({ message: "EA sync failed" });
+    }
+  });
+
+  // Background function to sync EA gaming data
+  async function syncEAGamingData(platformId: string): Promise<{
+    success: boolean;
+    gamesImported?: number;
+    achievementsImported?: number;
+    error?: string;
+  }> {
+    try {
+      const { eaOriginAPI } = await import("./ea-origin-api");
+      
+      // Get gaming data from EA
+      const gamingData = await eaOriginAPI.getUserGamingData(platformId);
+      
+      let gamesImported = 0;
+      let achievementsImported = 0;
+
+      // Import games
+      for (const gameData of gamingData.games) {
+        try {
+          // Check if game already exists
+          const existingGame = await storage.getGameByExternalId(gameData.externalId!, platformId);
+          
+          if (!existingGame) {
+            // Create new game
+            const newGame = await storage.createGame({
+              ...gameData,
+              userId: demoUser.id,
+              platformId: platformId,
+            } as any);
+            
+            // Try to enrich with IGDB data
+            try {
+              const { igdbAPI } = await import("./igdb-api");
+              await igdbAPI.enrichGameData(newGame.id, gameData.title!);
+            } catch (enrichError) {
+              console.warn(`IGDB enrichment failed for ${gameData.title}:`, enrichError);
+            }
+            
+            gamesImported++;
+          } else {
+            // Update existing game with latest playtime
+            await storage.updateGame(existingGame.id, {
+              totalPlaytime: gameData.totalPlaytime,
+              lastPlayed: gameData.lastPlayed,
+            });
+          }
+        } catch (gameError) {
+          console.warn(`Failed to import game ${gameData.title}:`, gameError);
+        }
+      }
+
+      // Import achievements
+      for (const achievementData of gamingData.achievements) {
+        try {
+          // Find the corresponding game
+          const game = await storage.getGameByExternalId(achievementData.gameId!, platformId);
+          if (game) {
+            // Check if achievement already exists
+            const existingAchievement = await storage.getAchievementByName(
+              game.id, 
+              achievementData.name!
+            );
+            
+            if (!existingAchievement) {
+              await storage.createAchievement({
+                ...achievementData,
+                gameId: game.id,
+                userId: demoUser.id,
+              } as any);
+              achievementsImported++;
+            }
+          }
+        } catch (achievementError) {
+          console.warn(`Failed to import achievement ${achievementData.name}:`, achievementError);
+        }
+      }
+
+      // Update platform last sync
+      await storage.updatePlatform(platformId, { lastSync: new Date() });
+
+      return {
+        success: true,
+        gamesImported,
+        achievementsImported
+      };
+    } catch (error) {
+      console.error("EA gaming data sync failed:", error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
   const httpServer = createServer(app);
   return httpServer;
 }
