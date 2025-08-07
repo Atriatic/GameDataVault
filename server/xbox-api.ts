@@ -1,7 +1,7 @@
 import type { Game, Platform, Achievement } from "@shared/schema";
 
 // Xbox Live API configuration
-const XBOX_API_BASE_URL = "https://xbl.io/api/v2";
+const XBOX_API_BASE_URL = "https://xboxapi.com/v2";
 const XBOX_AUTH_URL = "https://login.microsoftonline.com";
 
 interface XboxApiConfig {
@@ -87,13 +87,14 @@ class XboxAPI {
   private refreshToken?: string;
 
   constructor() {
+    const domain = process.env.REPLIT_DEV_DOMAIN || "http://localhost:5000";
     this.config = {
       clientId: process.env.XBOX_CLIENT_ID || "",
       clientSecret: process.env.XBOX_CLIENT_SECRET || "",
-      redirectUri: `${process.env.REPLIT_DEV_DOMAIN || "http://localhost:5000"}/auth/xbox/callback`,
+      redirectUri: `${domain}/auth/xbox/callback`,
       scope: [
-        "Xboxlive.signin",
-        "Xboxlive.offline_access",
+        "XboxLive.signin",
+        "XboxLive.offline_access", 
         "https://graph.microsoft.com/User.Read"
       ],
     };
