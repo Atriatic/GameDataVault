@@ -107,7 +107,6 @@ class XboxAPI {
       redirectUri: `${httpsUrl}/auth/xbox/callback`,
       scope: [
         "https://graph.microsoft.com/User.Read",
-        "https://graph.microsoft.com/Games.Read",
         "openid",
         "profile",
         "offline_access"

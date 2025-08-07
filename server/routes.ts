@@ -712,7 +712,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (error) {
         console.error("Xbox OAuth error:", error);
-        return res.redirect("/platforms?error=xbox_oauth_denied");
+        const errorMessage = typeof error === 'string' ? error : 'unknown_error';
+        return res.redirect(`/platforms?error=xbox_oauth_denied&details=${encodeURIComponent(errorMessage)}`);
       }
 
       if (!code || typeof code !== 'string') {
