@@ -106,17 +106,18 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
   }, [existingRating]);
 
   const handleSaveRating = () => {
-    if (rating === 0) {
+    // If excluding from ratings, rating can be 0
+    if (!excludeFromRatings && rating === 0) {
       toast({
         title: "Bewertung erforderlich",
-        description: "Bitte gib eine Bewertung von 1-10 ab.",
+        description: "Bitte gib eine Bewertung von 1-10 ab oder schließe das Spiel von Bewertungen aus.",
         variant: "destructive",
       });
       return;
     }
 
     saveRatingMutation.mutate({
-      rating,
+      rating: excludeFromRatings ? 0 : rating, // Set rating to 0 if excluded
       review,
       isFavorite,
       excludeFromRatings
@@ -311,18 +312,19 @@ export default function GameDetailModal({ game, isOpen, onClose }: GameDetailMod
                 {/* Rating */}
                 <div className="space-y-3">
                   <label className="text-sm font-medium text-[var(--steam-light)]">
-                    Bewertung (0-10)
+                    Bewertung (0-10) {excludeFromRatings && <span className="text-orange-400">(optional bei Ausschluss)</span>}
                   </label>
-                  <div className="flex space-x-2">
+                  <div className={`flex space-x-2 ${excludeFromRatings ? 'opacity-50' : ''}`}>
                     {[...Array(11)].map((_, i) => (
                       <button
                         key={i}
                         onClick={() => setRating(i)}
+                        disabled={excludeFromRatings}
                         className={`w-8 h-8 rounded-lg text-sm font-bold transition-colors ${
                           rating === i
                             ? 'bg-[var(--steam-blue)] text-white'
                             : 'bg-[var(--deep-dark)] text-[var(--steam-light)] hover:bg-[var(--steam-blue)]/20'
-                        }`}
+                        } ${excludeFromRatings ? 'cursor-not-allowed' : ''}`}
                         data-testid={`rating-button-${i}`}
                       >
                         {i}

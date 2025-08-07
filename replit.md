@@ -57,6 +57,16 @@ Preferred communication style: Simple, everyday language.
 - Updated database schema to support isFavorite boolean field and 0-10 integer rating scale
 - Implemented advanced filtering and search capabilities across multiple pages
 
+**Game Detail Modal & Rating System (August 2025):**
+- Completely redesigned GameDetailModal with solid black background and professional card-based layout
+- Implemented game-specific achievement API endpoints for accurate achievement data per game
+- Added "exclude from ratings" option (excludeFromRatings field) to rating system
+- Fixed rating sorting functionality on ratings page to properly handle excluded games
+- Rating validation now allows saving without numeric rating when game is excluded from ratings
+- Enhanced modal UI with large cover images, statistics cards, and organized information sections
+- Added visual indicators for excluded games (orange text) on ratings page
+- Rating buttons become disabled/grayed out when "exclude from ratings" is selected
+
 ## System Architecture
 
 ### Frontend Architecture

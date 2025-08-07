@@ -40,12 +40,12 @@ export default function Ratings() {
     
     let matchesRating = true;
     if (ratingFilter === "rated") {
-      matchesRating = !!gameRating;
+      matchesRating = !!gameRating && !gameRating.excludeFromRatings;
     } else if (ratingFilter === "unrated") {
-      matchesRating = !gameRating;
+      matchesRating = !gameRating || gameRating.excludeFromRatings;
     } else if (ratingFilter !== "all") {
       const minRating = parseInt(ratingFilter);
-      matchesRating = gameRating && gameRating.rating >= minRating;
+      matchesRating = gameRating && !gameRating.excludeFromRatings && gameRating.rating >= minRating;
     }
 
     let matchesFavorite = true;
@@ -61,10 +61,19 @@ export default function Ratings() {
     const bRating = getGameRating(b.id);
 
     if (sortBy === "rating") {
-      // Sort by rating (highest first)
-      const aValue = aRating?.rating || 0;
-      const bValue = bRating?.rating || 0;
-      return bValue - aValue;
+      // Sort by rating (highest first), but put unrated games last
+      const aValue = aRating && !aRating.excludeFromRatings ? aRating.rating : -1;
+      const bValue = bRating && !bRating.excludeFromRatings ? bRating.rating : -1;
+      
+      // If both have ratings, sort by rating
+      if (aValue >= 0 && bValue >= 0) {
+        return bValue - aValue;
+      }
+      // If only one has rating, put rated game first
+      if (aValue >= 0) return -1;
+      if (bValue >= 0) return 1;
+      // If neither has rating, sort alphabetically
+      return a.title.localeCompare(b.title);
     } else if (sortBy === "playtime") {
       return (b.totalPlaytime || 0) - (a.totalPlaytime || 0);
     } else if (sortBy === "name") {
@@ -190,8 +199,10 @@ export default function Ratings() {
                                 )}
                               </div>
                               <div className="flex items-center space-x-4 mt-1">
-                                {gameRating ? (
+                                {gameRating && !gameRating.excludeFromRatings ? (
                                   renderRating(gameRating.rating)
+                                ) : gameRating && gameRating.excludeFromRatings ? (
+                                  <span className="text-orange-400 text-sm">Von Bewertung ausgeschlossen</span>
                                 ) : (
                                   <span className="text-[var(--steam-light)] text-sm">Noch nicht bewertet</span>
                                 )}
