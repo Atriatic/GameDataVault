@@ -26,7 +26,7 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
     { value: "Nintendo", label: "Nintendo Switch", icon: "🎮", requiresAuth: false },
     { value: "PlayStation", label: "PlayStation Network", icon: "🎮", requiresAuth: true },
     { value: "Battle.net", label: "Battle.net", icon: "🌐", requiresAuth: true },
-    { value: "Xbox", label: "Xbox Live", icon: "🎮", requiresAuth: true, oauth: true },
+    { value: "Xbox", label: "Xbox Live", icon: "🎮", requiresAuth: true, oauth: false },
     { value: "Steam", label: "Steam", icon: "🎮", requiresAuth: true, disabled: false },
     { value: "EA/Origin", label: "EA Origin / EA App", icon: "🔥", requiresAuth: true, oauth: true },
   ];
@@ -128,6 +128,16 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
         toast({
           title: "EA/Origin API nicht verfügbar",
           description: "EA bietet derzeit keine öffentliche API für Gaming-Statistiken an. Die Integration ist für zukünftige Verfügbarkeit vorbereitet.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      if (selectedPlatform === "Xbox") {
+        // Special handling for Xbox - use manual entry for now
+        toast({
+          title: "Xbox Integration in Entwicklung",
+          description: "Die Xbox Live API benötigt spezielle Entwicklerberechtigungen. Verwende vorerst die manuelle Eingabe für Xbox-Daten.",
           variant: "destructive",
         });
         return;
@@ -275,8 +285,8 @@ export default function PlatformConnectDialog({ children }: PlatformConnectDialo
                   )}
                   {selectedPlatform === "Xbox" && (
                     <div className="space-y-2">
-                      <p className="text-xs text-green-300">
-                        ✓ Xbox Live API ist verfügbar. Du benötigst einen Microsoft Azure Account für die Authentifizierung.
+                      <p className="text-xs text-yellow-300">
+                        ⚠️ Xbox Live API benötigt spezielle Entwicklerberechtigungen. Verwende vorerst die manuelle Eingabe.
                       </p>
                     </div>
                   )}
