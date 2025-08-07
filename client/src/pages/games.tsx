@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/sidebar";
 import GameDetailModal from "@/components/GameDetailModal";
 import GameRatingDialog from "@/components/game-rating-dialog";
+import GameAddDialog from "@/components/game-add-dialog";
 import StarRating from "@/components/ui/star-rating";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -187,13 +188,16 @@ export default function Games() {
       <Sidebar />
       <main className="flex-1 p-8">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-white mb-2" data-testid="text-page-title">
-              Meine Spiele
-            </h1>
-            <p className="text-[var(--steam-light)] opacity-75" data-testid="text-page-description">
-              Verwalte und durchsuche deine komplette Spielebibliothek
-            </p>
+          <div className="mb-8 flex justify-between items-start">
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-2" data-testid="text-page-title">
+                Meine Spiele
+              </h1>
+              <p className="text-[var(--steam-light)] opacity-75" data-testid="text-page-description">
+                Verwalte und durchsuche deine komplette Spielebibliothek
+              </p>
+            </div>
+            <GameAddDialog />
           </div>
 
           {/* Filter und Suche */}
