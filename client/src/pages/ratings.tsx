@@ -42,7 +42,7 @@ export default function Ratings() {
     if (ratingFilter === "rated") {
       matchesRating = !!gameRating && !gameRating.excludeFromRatings;
     } else if (ratingFilter === "unrated") {
-      matchesRating = !gameRating || gameRating.excludeFromRatings;
+      matchesRating = !gameRating || (gameRating && gameRating.excludeFromRatings);
     } else if (ratingFilter !== "all") {
       const minRating = parseInt(ratingFilter);
       matchesRating = gameRating && !gameRating.excludeFromRatings && gameRating.rating >= minRating;
@@ -177,7 +177,12 @@ export default function Ratings() {
                   {sortedGames.map((game) => {
                     const gameRating = getGameRating(game.id);
                     return (
-                      <div key={game.id} className="gaming-card p-6">
+                      <div 
+                        key={game.id} 
+                        className={`gaming-card p-6 ${
+                          gameRating?.excludeFromRatings ? 'bg-gray-800/50 border-gray-600' : ''
+                        }`}
+                      >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-4">
                             <div className="w-16 h-16 bg-gray-600 rounded-lg flex items-center justify-center">

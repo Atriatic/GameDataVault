@@ -38,13 +38,22 @@ export default function Games() {
     queryKey: ["/api/games/top-rated"],
   });
 
+  const { data: ratings } = useQuery<GameRating[]>({
+    queryKey: ["/api/ratings"],
+  });
+
+  // Helper function to get game rating
+  const getGameRating = (gameId: string) => {
+    return ratings?.find(r => r.gameId === gameId);
+  };
+
   // Erweitere Spiele-Daten mit zusätzlichen Informationen
   const gamesWithExtras = useMemo((): GameWithExtras[] => {
     if (!games || !platforms) return [];
 
     return games.map(game => {
       const platform = platforms.find(p => p.id === game.platformId);
-      const rating = topRatedGames?.find(r => r.id === game.id)?.rating;
+      const rating = getGameRating(game.id);
       
       // Bestimme Genre basierend auf Spielname (Demo-Logic)
       let genre = "Action";
@@ -67,17 +76,23 @@ export default function Games() {
         genre,
       };
     });
-  }, [games, platforms, topRatedGames]);
+  }, [games, platforms, ratings]);
 
   // Filter und Sortierung
   const filteredAndSortedGames = useMemo(() => {
     let filtered = gamesWithExtras.filter(game => {
       const matchesSearch = game.title.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesRating = filterRating === "all" || 
-        (filterRating === "5" && game.rating?.rating === 5) ||
-        (filterRating === "4" && game.rating?.rating === 4) ||
-        (filterRating === "3" && game.rating?.rating === 3) ||
-        (filterRating === "unrated" && !game.rating);
+      
+      let matchesRating = true;
+      if (filterRating === "rated") {
+        matchesRating = !!game.rating && !game.rating.excludeFromRatings;
+      } else if (filterRating === "unrated") {
+        matchesRating = !game.rating || (game.rating && game.rating.excludeFromRatings);
+      } else if (filterRating !== "all") {
+        const minRating = parseInt(filterRating);
+        matchesRating = game.rating && !game.rating.excludeFromRatings && game.rating.rating >= minRating;
+      }
+      
       const matchesGenre = filterGenre === "all" || game.genre === filterGenre;
       const matchesPlatform = filterPlatform === "all" || game.platformName === filterPlatform;
 
@@ -95,7 +110,19 @@ export default function Games() {
           comparison = (a.totalPlaytime || 0) - (b.totalPlaytime || 0);
           break;
         case "rating":
-          comparison = (a.rating?.rating || 0) - (b.rating?.rating || 0);
+          // Sort by rating (highest first), but put unrated/excluded games last
+          const aValue = a.rating && !a.rating.excludeFromRatings ? a.rating.rating : -1;
+          const bValue = b.rating && !b.rating.excludeFromRatings ? b.rating.rating : -1;
+          
+          if (aValue >= 0 && bValue >= 0) {
+            comparison = bValue - aValue; // Highest first for desc order
+          } else if (aValue >= 0) {
+            comparison = -1; // a has rating, b doesn't
+          } else if (bValue >= 0) {
+            comparison = 1; // b has rating, a doesn't
+          } else {
+            comparison = a.title.localeCompare(b.title); // Both unrated, sort alphabetically
+          }
           break;
         case "lastPlayed":
           const aDate = a.lastPlayed ? new Date(a.lastPlayed).getTime() : 0;
@@ -103,7 +130,7 @@ export default function Games() {
           comparison = aDate - bDate;
           break;
       }
-      return sortOrder === "asc" ? comparison : -comparison;
+      return sortBy === "rating" ? comparison : (sortOrder === "asc" ? comparison : -comparison);
     });
 
     return filtered;
@@ -274,7 +301,13 @@ export default function Games() {
               {filteredAndSortedGames.length > 0 ? (
                 <div className="grid gap-4">
                   {filteredAndSortedGames.map((game) => (
-                    <div key={game.id} className="gaming-card p-6 hover:bg-black/30 transition-colors cursor-pointer" onClick={() => setSelectedGame(game)}>
+                    <div 
+                      key={game.id} 
+                      className={`gaming-card p-6 hover:bg-black/30 transition-colors cursor-pointer ${
+                        game.rating?.excludeFromRatings ? 'bg-gray-800/50 border-gray-600' : ''
+                      }`} 
+                      onClick={() => setSelectedGame(game)}
+                    >
                       <div className="flex items-center space-x-6">
                         {/* Game Cover */}
                         <div className="w-20 h-20 bg-gray-600 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -327,13 +360,15 @@ export default function Games() {
 
                             {/* Rating and Actions */}
                             <div className="flex items-center space-x-4 flex-shrink-0">
-                              {game.rating && (
+                              {game.rating && !game.rating.excludeFromRatings ? (
                                 <StarRating
                                   rating={game.rating.rating}
                                   readonly
                                   size="sm"
                                 />
-                              )}
+                              ) : game.rating && game.rating.excludeFromRatings ? (
+                                <span className="text-orange-400 text-sm">Von Bewertung ausgeschlossen</span>
+                              ) : null}
                               
                               <GameRatingDialog
                                 gameId={game.id}
