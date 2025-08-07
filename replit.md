@@ -61,11 +61,13 @@ Preferred communication style: Simple, everyday language.
 - Completely redesigned GameDetailModal with solid black background and professional card-based layout
 - Implemented game-specific achievement API endpoints for accurate achievement data per game
 - Added "exclude from ratings" option (excludeFromRatings field) to rating system
-- Fixed rating sorting functionality on ratings page to properly handle excluded games
+- Fixed rating sorting functionality on both "Ratings" and "My Games" pages to properly handle excluded games
 - Rating validation now allows saving without numeric rating when game is excluded from ratings
 - Enhanced modal UI with large cover images, statistics cards, and organized information sections
-- Added visual indicators for excluded games (orange text) on ratings page
+- Added visual indicators for excluded games: gray background overlay (gray-800/50) and orange exclusion text
 - Rating buttons become disabled/grayed out when "exclude from ratings" is selected
+- Updated "My Games" page to display proper 10-point rating system instead of legacy 5-star system
+- Fixed sorting arrows functionality across all pages to correctly respond to ascending/descending order
 
 ## System Architecture
 

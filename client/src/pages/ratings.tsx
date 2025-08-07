@@ -180,7 +180,7 @@ export default function Ratings() {
                       <div 
                         key={game.id} 
                         className={`gaming-card p-6 ${
-                          gameRating?.excludeFromRatings ? 'bg-gray-800/50 border-gray-600' : ''
+                          gameRating?.excludeFromRatings ? 'bg-gray-800/50 border-gray-600/50' : ''
                         }`}
                       >
                         <div className="flex items-center justify-between">

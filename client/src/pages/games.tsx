@@ -110,12 +110,12 @@ export default function Games() {
           comparison = (a.totalPlaytime || 0) - (b.totalPlaytime || 0);
           break;
         case "rating":
-          // Sort by rating (highest first), but put unrated/excluded games last
+          // Sort by rating, respecting sort order
           const aValue = a.rating && !a.rating.excludeFromRatings ? a.rating.rating : -1;
           const bValue = b.rating && !b.rating.excludeFromRatings ? b.rating.rating : -1;
           
           if (aValue >= 0 && bValue >= 0) {
-            comparison = bValue - aValue; // Highest first for desc order
+            comparison = aValue - bValue; // Base comparison
           } else if (aValue >= 0) {
             comparison = -1; // a has rating, b doesn't
           } else if (bValue >= 0) {
@@ -130,7 +130,7 @@ export default function Games() {
           comparison = aDate - bDate;
           break;
       }
-      return sortBy === "rating" ? comparison : (sortOrder === "asc" ? comparison : -comparison);
+      return sortOrder === "asc" ? comparison : -comparison;
     });
 
     return filtered;
@@ -304,7 +304,7 @@ export default function Games() {
                     <div 
                       key={game.id} 
                       className={`gaming-card p-6 hover:bg-black/30 transition-colors cursor-pointer ${
-                        game.rating?.excludeFromRatings ? 'bg-gray-800/50 border-gray-600' : ''
+                        game.rating?.excludeFromRatings ? 'bg-gray-800/50 border-gray-600/50' : ''
                       }`} 
                       onClick={() => setSelectedGame(game)}
                     >
@@ -361,14 +361,15 @@ export default function Games() {
                             {/* Rating and Actions */}
                             <div className="flex items-center space-x-4 flex-shrink-0">
                               {game.rating && !game.rating.excludeFromRatings ? (
-                                <StarRating
-                                  rating={game.rating.rating}
-                                  readonly
-                                  size="sm"
-                                />
+                                <div className="flex items-center space-x-1">
+                                  <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                                  <span className="text-white font-medium">{game.rating.rating}/10</span>
+                                </div>
                               ) : game.rating && game.rating.excludeFromRatings ? (
                                 <span className="text-orange-400 text-sm">Von Bewertung ausgeschlossen</span>
-                              ) : null}
+                              ) : (
+                                <span className="text-[var(--steam-light)] text-sm">Noch nicht bewertet</span>
+                              )}
                               
                               <GameRatingDialog
                                 gameId={game.id}
