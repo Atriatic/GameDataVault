@@ -6,6 +6,7 @@ import PlatformStatusAnimator from "@/components/platform-status-animator";
 import OneClickPlatformWizard from "@/components/one-click-platform-wizard";
 import GamingMilestoneStickers from "@/components/gaming-milestone-stickers";
 import AnimatedGameTransitionStoryteller from "@/components/animated-game-transition-storyteller";
+import SocialSharingHighlightReel from "@/components/social-sharing-highlight-reel";
 import StatsOverview from "@/components/stats-overview";
 import GamingMemories from "@/components/gaming-memories";
 import ChartsSection from "@/components/charts-section";
@@ -132,6 +133,9 @@ export default function Dashboard() {
           
           <StatsOverview stats={stats} />
           
+          {/* Social Sharing Highlight Reel */}
+          <SocialSharingHighlightReel />
+
           {/* Gaming Storyteller */}
           <AnimatedGameTransitionStoryteller />
           

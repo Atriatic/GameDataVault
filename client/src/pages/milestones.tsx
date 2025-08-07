@@ -1,6 +1,7 @@
 import Sidebar from "@/components/sidebar";
 import GamingMilestoneStickers from "@/components/gaming-milestone-stickers";
 import AnimatedGameTransitionStoryteller from "@/components/animated-game-transition-storyteller";
+import SocialSharingHighlightReel from "@/components/social-sharing-highlight-reel";
 
 export default function Milestones() {
   return (
@@ -13,11 +14,14 @@ export default function Milestones() {
               Gaming Milestones & Geschichten
             </h1>
             <p className="text-[var(--steam-light)] opacity-75" data-testid="text-page-description">
-              Erlebe deine Gaming-Reise durch personalisierte Geschichten und sammle Milestone-Sticker
+              Erstelle cinematische Highlight Reels, erlebe personalisierte Gaming-Geschichten und sammle Milestone-Sticker
             </p>
           </div>
 
           <div className="space-y-8">
+            {/* Social Sharing Highlight Reel */}
+            <SocialSharingHighlightReel />
+
             {/* Animated Game Storyteller */}
             <AnimatedGameTransitionStoryteller />
             
