@@ -240,6 +240,52 @@ router.get("/callback", async (req, res) => {
   }
 });
 
+// Get Xbox User Token from Microsoft Access Token
+router.post("/user-token", async (req, res) => {
+  try {
+    const { accessToken } = req.body;
+    
+    if (!accessToken) {
+      return res.status(400).json({ error: "Microsoft Access Token is required" });
+    }
+
+    // Request Xbox User Token
+    const xboxUserResponse = await axios.post("https://user.auth.xboxlive.com/user/authenticate", {
+      Properties: {
+        AuthMethod: "RPS",
+        SiteName: "user.auth.xboxlive.com",
+        RpsTicket: `d=${accessToken}`
+      },
+      RelyingParty: "http://auth.xboxlive.com",
+      TokenType: "JWT"
+    }, {
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      }
+    });
+
+    const xboxUserToken = xboxUserResponse.data.Token;
+    const userHash = xboxUserResponse.data.DisplayClaims.xui[0].uhs;
+
+    // Return both tokens for display
+    res.json({
+      success: true,
+      microsoft_access_token: accessToken,
+      xbox_user_token: xboxUserToken,
+      user_hash: userHash,
+      full_xbox_response: xboxUserResponse.data
+    });
+
+  } catch (error: any) {
+    console.error("Xbox User Token Error:", error.response?.data || error.message);
+    res.status(500).json({ 
+      error: "Failed to get Xbox User Token",
+      details: error.response?.data || error.message 
+    });
+  }
+});
+
 // Test endpoint to verify configuration
 router.get("/test", async (req, res) => {
   try {

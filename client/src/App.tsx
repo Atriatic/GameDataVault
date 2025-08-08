@@ -13,6 +13,7 @@ import Recommendations from "@/pages/recommendations";
 import MoodAnalytics from "@/pages/mood-analytics-simple";
 import MemoryLane from "@/pages/memory-lane-simple";
 import Milestones from "@/pages/milestones";
+import XboxTokenTest from "@/pages/xbox-token-test";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -29,6 +30,7 @@ function Router() {
       <Route path="/mood" component={MoodAnalytics} />
       <Route path="/memory-lane" component={MemoryLane} />
       <Route path="/milestones" component={Milestones} />
+      <Route path="/xbox-test" component={XboxTokenTest} />
       <Route component={NotFound} />
     </Switch>
   );
