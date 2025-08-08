@@ -18,7 +18,10 @@ The server operates on Express.js, providing a RESTful API. Its architecture ens
 The application uses PostgreSQL with Drizzle ORM for type-safe database interactions. The schema is designed around user-centric gaming data, incorporating UUID primary keys for distributed system support and security. Core entities include Users, Platforms, Games, Game Ratings (supporting a 0-10 scale, favorites, and exclusion options, along with mood, play context, and emotional impact tracking), Gaming Sessions, and Achievements. The design is normalized to prevent data duplication and maintain referential integrity, allowing for flexible integration of new gaming services.
 
 ### Core Features & Design Decisions
-- **Comprehensive API Integration**: Seamless integration with external gaming platforms like Steam and Battle.net for importing real game data, including playtime and achievements.
+- **Comprehensive API Integration**: Seamless integration with external gaming platforms like Steam, Battle.net, and Xbox Live for importing real game data, including playtime and achievements.
+- **Xbox Live OAuth Implementation**: Complete Microsoft Azure OAuth2 integration with popup-based authentication, automatic token processing (Microsoft → Xbox Live → XSTS), and profile extraction for Xbox Gaming platform.
+- **Xbox User Token API**: Dedicated API endpoint for converting Microsoft Access Tokens to Xbox User Tokens following Xbox Live Auth documentation specifications (TokenType=JWT, RelyingParty=http://auth.xboxlive.com, AuthMethod=RPS).
+- **Token Management System**: Database storage and retrieval of Microsoft Access Tokens with dedicated test interface at /xbox-test for API validation and token lifecycle management.
 - **Automatic IGDB Enrichment**: New games from platform APIs are automatically enriched with high-resolution cover images, descriptions, genres, release dates, and ratings from IGDB.
 - **Advanced Rating System**: A 0-10 scale rating system with favorites and an "exclude from ratings" option, complemented by a lightweight mood tracker system for emotional state, play context, and emotional impact tracking.
 - **Personalized Recommendations**: A sophisticated recommendation algorithm analyzes user history (genres, playtime, ratings, platforms) to provide diverse game suggestions across multiple categories.

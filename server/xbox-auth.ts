@@ -118,12 +118,7 @@ router.get("/callback", async (req, res) => {
     const platformData = {
       name: "Xbox Live",
       username: gamertag,
-      apiKey: access_token,
-      refreshToken: refresh_token,
-      xuid: xuid,
-      userHash: userHash,
-      xstsToken: xstsToken,
-      gamerScore: gamerScore,
+      apiKey: access_token, // Microsoft Access Token
       isConnected: true,
       lastSync: new Date().toISOString()
     };

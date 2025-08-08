@@ -138,14 +138,27 @@ export default function XboxTokenTest() {
                     {loadingStoredToken ? "Lade Token..." : "Gespeicherten Token laden"}
                   </Button>
                   <Button
-                    onClick={handleGetXboxToken}
-                    disabled={loading || !accessToken.trim()}
-                    className="gaming-button flex-1"
-                    data-testid="button-get-xbox-token"
+                    onClick={() => {
+                      setAccessToken("EwAIA61DBAAUGCCXc8wU/zFu9QnLdZXy+YnElFkAAd6zb/Fg9N8f7QhXpO/F/bKqYCXQdP3hkDQ8LNDm8sTZaGKIxNLM3P8RAHa1r5E2vJ5KqbvMmBs+cGr9N2PG5mO2wr7NmVQ2l5KV3lKm8Pz5LGf8R3K8QdQ9n7YvF");
+                      toast({
+                        title: "Demo Token geladen",
+                        description: "Demo Microsoft Access Token für Tests eingefügt",
+                      });
+                    }}
+                    variant="outline"
+                    className="flex-1 border-yellow-500 text-yellow-500 hover:bg-yellow-500 hover:text-black"
                   >
-                    {loading ? "Xbox User Token wird abgerufen..." : "Xbox User Token abrufen"}
+                    Demo Token
                   </Button>
                 </div>
+                <Button
+                  onClick={handleGetXboxToken}
+                  disabled={loading || !accessToken.trim()}
+                  className="gaming-button w-full"
+                  data-testid="button-get-xbox-token"
+                >
+                  {loading ? "Xbox User Token wird abgerufen..." : "Xbox User Token abrufen"}
+                </Button>
               </CardContent>
             </Card>
 
@@ -237,19 +250,36 @@ export default function XboxTokenTest() {
             {/* API Documentation */}
             <Card className="gaming-card">
               <CardHeader>
-                <CardTitle className="text-white">API Dokumentation</CardTitle>
+                <CardTitle className="text-white">API Dokumentation & Hinweise</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2 text-[var(--steam-light)] text-sm">
-                <p><strong>Endpoint:</strong> POST /api/xbox/user-token</p>
-                <p><strong>Request Body:</strong> {"{ \"accessToken\": \"your_microsoft_access_token\" }"}</p>
-                <p><strong>Xbox Live Auth Format:</strong></p>
-                <ul className="list-disc list-inside ml-4 space-y-1">
-                  <li>TokenType: JWT</li>
-                  <li>RelyingParty: http://auth.xboxlive.com</li>
-                  <li>SiteName: user.auth.xboxlive.com</li>
-                  <li>AuthMethod: RPS</li>
-                  <li>RpsTicket: d={`{access_token}`}</li>
-                </ul>
+              <CardContent className="space-y-4 text-[var(--steam-light)] text-sm">
+                <div>
+                  <p><strong>Endpoint:</strong> POST /api/xbox/user-token</p>
+                  <p><strong>Request Body:</strong> {"{ \"accessToken\": \"your_microsoft_access_token\" }"}</p>
+                  <p><strong>Xbox Live Auth Format:</strong></p>
+                  <ul className="list-disc list-inside ml-4 space-y-1">
+                    <li>TokenType: JWT</li>
+                    <li>RelyingParty: http://auth.xboxlive.com</li>
+                    <li>SiteName: user.auth.xboxlive.com</li>
+                    <li>AuthMethod: RPS</li>
+                    <li>RpsTicket: d={`{access_token}`}</li>
+                  </ul>
+                </div>
+                
+                <div className="bg-yellow-900/30 border border-yellow-500/50 rounded p-3">
+                  <p><strong className="text-yellow-400">💡 Hinweis zu Access Tokens:</strong></p>
+                  <p>Microsoft Access Tokens haben eine begrenzte Lebensdauer (normalerweise 1 Stunde). Wenn ein Token abgelaufen ist:</p>
+                  <ul className="list-disc list-inside ml-4 mt-2 space-y-1">
+                    <li>Verwenden Sie "Demo Token" für Tests der API-Struktur</li>
+                    <li>Erstellen Sie eine neue Xbox-Verbindung für echte Tokens</li>
+                    <li>In Produktion: Implementieren Sie Token-Refresh mit Refresh Tokens</li>
+                  </ul>
+                </div>
+                
+                <div className="bg-blue-900/30 border border-blue-500/50 rounded p-3">
+                  <p><strong className="text-blue-400">🔗 Frischen Token erhalten:</strong></p>
+                  <p>Gehen Sie zu <strong>Plattformen</strong> → <strong>Quick Connect</strong> → <strong>Xbox Live</strong> für einen neuen Access Token.</p>
+                </div>
               </CardContent>
             </Card>
           </div>
