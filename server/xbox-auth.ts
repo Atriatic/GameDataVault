@@ -240,6 +240,46 @@ router.get("/callback", async (req, res) => {
   }
 });
 
+// Get stored Microsoft Access Token for Xbox
+router.get("/access-token", async (req, res) => {
+  try {
+    const { db } = await import('./db');
+    const { platforms } = await import('../shared/schema');
+    const { eq, desc } = await import('drizzle-orm');
+    
+    // Get the most recent Xbox Live platform with an access token
+    const [xboxPlatform] = await db
+      .select()
+      .from(platforms)
+      .where(eq(platforms.name, 'Xbox Live'))
+      .orderBy(desc(platforms.id))
+      .limit(1);
+    
+    if (!xboxPlatform || !xboxPlatform.apiKey) {
+      return res.json({
+        message: "Kein Microsoft Access Token gefunden",
+        note: "Führen Sie eine neue Xbox-Verbindung durch, um einen Token zu erhalten",
+        stored_token: null,
+        has_xbox_connection: !!xboxPlatform,
+        gamertag: xboxPlatform?.username || null
+      });
+    }
+    
+    res.json({
+      message: "Microsoft Access Token erfolgreich abgerufen",
+      stored_token: xboxPlatform.apiKey,
+      gamertag: xboxPlatform.username,
+      platform_id: xboxPlatform.id
+    });
+  } catch (error: any) {
+    console.error("Error fetching access token:", error);
+    res.status(500).json({ 
+      error: "Fehler beim Abrufen des Access Tokens",
+      details: error.message 
+    });
+  }
+});
+
 // Get Xbox User Token from Microsoft Access Token
 router.post("/user-token", async (req, res) => {
   try {

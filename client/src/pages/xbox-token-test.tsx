@@ -13,6 +13,7 @@ import axios from "axios";
 export default function XboxTokenTest() {
   const [accessToken, setAccessToken] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingStoredToken, setLoadingStoredToken] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
@@ -47,6 +48,39 @@ export default function XboxTokenTest() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadStoredAccessToken = async () => {
+    setLoadingStoredToken(true);
+    setError(null);
+
+    try {
+      const response = await axios.get("/api/xbox/access-token");
+      
+      if (response.data.stored_token) {
+        setAccessToken(response.data.stored_token);
+        toast({
+          title: "Token geladen!",
+          description: "Gespeicherter Microsoft Access Token wurde geladen",
+        });
+      } else {
+        toast({
+          title: "Kein Token gefunden",
+          description: response.data.message || "Keine gespeicherten Access Tokens verfügbar",
+          variant: "destructive",
+        });
+      }
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.error || err.message;
+      setError(errorMessage);
+      toast({
+        title: "Fehler beim Laden",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingStoredToken(false);
     }
   };
 
@@ -93,14 +127,25 @@ export default function XboxTokenTest() {
                   />
                 </div>
                 
-                <Button
-                  onClick={handleGetXboxToken}
-                  disabled={loading || !accessToken.trim()}
-                  className="gaming-button w-full"
-                  data-testid="button-get-xbox-token"
-                >
-                  {loading ? "Xbox User Token wird abgerufen..." : "Xbox User Token abrufen"}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={loadStoredAccessToken}
+                    disabled={loadingStoredToken}
+                    variant="outline"
+                    className="flex-1 border-[var(--steam-blue)] text-[var(--steam-blue)] hover:bg-[var(--steam-blue)] hover:text-white"
+                    data-testid="button-load-stored-token"
+                  >
+                    {loadingStoredToken ? "Lade Token..." : "Gespeicherten Token laden"}
+                  </Button>
+                  <Button
+                    onClick={handleGetXboxToken}
+                    disabled={loading || !accessToken.trim()}
+                    className="gaming-button flex-1"
+                    data-testid="button-get-xbox-token"
+                  >
+                    {loading ? "Xbox User Token wird abgerufen..." : "Xbox User Token abrufen"}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
