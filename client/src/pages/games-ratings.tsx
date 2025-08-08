@@ -274,7 +274,7 @@ export default function GamesRatingsPage() {
     
     return (
     <Card 
-      className={`gaming-card transition-all duration-300 cursor-pointer group transform hover:-translate-y-1 hover:scale-[1.02] relative overflow-hidden hover:shadow-lg ${genreColors.accent}`}
+      className={`transition-all duration-300 cursor-pointer group transform hover:-translate-y-1 hover:scale-[1.02] relative overflow-hidden hover:shadow-lg ${genreColors.accent} ${genreColors.bg} border-2`}
       onClick={() => setSelectedGame(game)}
       data-testid={`game-card-${game.id}`}
     >
@@ -282,7 +282,7 @@ export default function GamesRatingsPage() {
       
       <CardContent className="p-4 relative z-10">
         <div className="flex items-start space-x-4">
-          <div className="w-16 h-16 rounded bg-[var(--steam-darker)] flex items-center justify-center flex-shrink-0">
+          <div className={`w-16 h-16 rounded flex items-center justify-center flex-shrink-0 ${genreColors.bg} border ${genreColors.accent}`}>
             {game.coverImage ? (
               <img 
                 src={game.coverImage} 
@@ -290,7 +290,7 @@ export default function GamesRatingsPage() {
                 className="w-full h-full object-cover rounded transition-transform duration-300 group-hover:scale-110"
               />
             ) : (
-              <Gamepad2 className="w-8 h-8 text-[var(--steam-light)] group-hover:text-white transition-colors duration-300" />
+              <Gamepad2 className={`w-8 h-8 transition-colors duration-300 group-hover:text-white ${genreColors.text}`} />
             )}
           </div>
 
@@ -300,9 +300,9 @@ export default function GamesRatingsPage() {
                 <h3 className={`font-semibold truncate transition-colors duration-300 group-hover:text-white ${genreColors.text}`}>
                   {game.title}
                 </h3>
-                <p className="text-[var(--steam-light)] text-sm group-hover:text-white transition-colors duration-300">{game.platformName}</p>
+                <p className="text-gray-300 text-sm group-hover:text-white transition-colors duration-300">{game.platformName}</p>
                 
-                <div className="flex items-center space-x-4 mt-2 text-xs text-[var(--steam-light)] group-hover:text-gray-300 transition-colors duration-300">
+                <div className="flex items-center space-x-4 mt-2 text-xs text-gray-300 group-hover:text-white transition-colors duration-300">
                   <div className="flex items-center space-x-1">
                     <Clock className="w-3 h-3 group-hover:text-white transition-colors duration-300" />
                     <span>{formatPlaytime(game.totalPlaytime)}</span>
@@ -368,14 +368,14 @@ export default function GamesRatingsPage() {
     
     return (
     <Card 
-      className={`gaming-card transition-all duration-300 cursor-pointer group aspect-[3/4] relative overflow-hidden transform hover:-translate-y-2 hover:scale-105 hover:shadow-xl ${genreColors.accent}`}
+      className={`transition-all duration-300 cursor-pointer group aspect-[3/4] relative overflow-hidden transform hover:-translate-y-2 hover:scale-105 hover:shadow-xl ${genreColors.accent} ${genreColors.bg} border-2`}
       onClick={() => setSelectedGame(game)}
       data-testid={`game-tile-${game.id}`}
     >
       <div className={`absolute inset-0 bg-gradient-to-br ${genreColors.gradient} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10`} />
       
       <CardContent className="p-0 h-full relative">
-        <div className="relative h-2/3 bg-[var(--steam-darker)] overflow-hidden">
+        <div className={`relative h-2/3 overflow-hidden ${genreColors.bg}`}>
           {game.coverImage ? (
             <img 
               src={game.coverImage} 
@@ -384,7 +384,7 @@ export default function GamesRatingsPage() {
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-              <Gamepad2 className="w-12 h-12 text-[var(--steam-light)] group-hover:text-white transition-colors duration-300" />
+              <Gamepad2 className={`w-12 h-12 transition-colors duration-300 group-hover:text-white ${genreColors.text}`} />
             </div>
           )}
           
@@ -414,11 +414,11 @@ export default function GamesRatingsPage() {
             <h3 className={`font-semibold text-sm truncate transition-colors duration-300 group-hover:text-white ${genreColors.text}`}>
               {game.title}
             </h3>
-            <p className="text-[var(--steam-light)] text-xs truncate group-hover:text-white transition-colors duration-300">{game.platformName}</p>
+            <p className="text-gray-300 text-xs truncate group-hover:text-white transition-colors duration-300">{game.platformName}</p>
           </div>
 
           <div className="flex items-center justify-between mt-2">
-            <div className="flex items-center space-x-1 text-xs text-[var(--steam-light)] group-hover:text-gray-300 transition-colors duration-300">
+            <div className="flex items-center space-x-1 text-xs text-gray-300 group-hover:text-white transition-colors duration-300">
               <Clock className="w-3 h-3 group-hover:text-white transition-colors duration-300" />
               <span>{formatPlaytime(game.totalPlaytime)}</span>
             </div>
