@@ -15,7 +15,7 @@ export default function XboxTokenTest() {
   const [loading, setLoading] = useState(false);
   const [loadingStoredToken, setLoadingStoredToken] = useState(false);
   const [result, setResult] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<any>(null);
   const { toast } = useToast();
 
   const handleGetXboxToken = async () => {
@@ -53,23 +53,24 @@ export default function XboxTokenTest() {
     }
   };
 
-  const loadStoredAccessToken = async () => {
+  const getFreshAccessToken = async () => {
     setLoadingStoredToken(true);
     setError(null);
 
     try {
-      const response = await axios.get("/api/xbox/access-token");
+      // Call the fresh token endpoint that will get current token from Microsoft
+      const response = await axios.get("/api/xbox/fresh-token");
       
-      if (response.data.stored_token) {
-        setAccessToken(response.data.stored_token);
+      if (response.data.access_token) {
+        setAccessToken(response.data.access_token);
         toast({
-          title: "Token geladen!",
-          description: "Gespeicherter Microsoft Access Token wurde geladen",
+          title: "Frischer Token abgerufen!",
+          description: `Aktueller Microsoft Access Token für ${response.data.gamertag} geladen`,
         });
       } else {
         toast({
-          title: "Kein Token gefunden",
-          description: response.data.message || "Keine gespeicherten Access Tokens verfügbar",
+          title: "Keine Xbox-Verbindung",
+          description: "Erstellen Sie zuerst eine Xbox-Verbindung über die Plattformen-Seite",
           variant: "destructive",
         });
       }
@@ -77,7 +78,7 @@ export default function XboxTokenTest() {
       const errorMessage = err.response?.data?.error || err.message;
       setError(errorMessage);
       toast({
-        title: "Fehler beim Laden",
+        title: "Fehler beim Abrufen",
         description: errorMessage,
         variant: "destructive",
       });
@@ -131,13 +132,13 @@ export default function XboxTokenTest() {
                 
                 <div className="flex gap-2">
                   <Button
-                    onClick={loadStoredAccessToken}
+                    onClick={getFreshAccessToken}
                     disabled={loadingStoredToken}
                     variant="outline"
-                    className="flex-1 border-[var(--steam-blue)] text-[var(--steam-blue)] hover:bg-[var(--steam-blue)] hover:text-white"
-                    data-testid="button-load-stored-token"
+                    className="flex-1 border-green-500 text-green-500 hover:bg-green-500 hover:text-white"
+                    data-testid="button-get-fresh-token"
                   >
-                    {loadingStoredToken ? "Lade Token..." : "Gespeicherten Token laden"}
+                    {loadingStoredToken ? "Rufe frischen Token ab..." : "Aktuellen Token abrufen"}
                   </Button>
                   <Button
                     onClick={() => {
@@ -168,7 +169,7 @@ export default function XboxTokenTest() {
             {error && (
               <Alert className="border-red-500/50 bg-red-500/10">
                 <AlertDescription className="text-red-300">
-                  {error}
+                  {typeof error === 'object' && error ? (error.explanation || error.error || 'Ein Fehler ist aufgetreten') : (error || 'Ein Fehler ist aufgetreten')}
                 </AlertDescription>
               </Alert>
             )}

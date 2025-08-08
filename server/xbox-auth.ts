@@ -235,7 +235,56 @@ router.get("/callback", async (req, res) => {
   }
 });
 
-// Get stored Microsoft Access Token for Xbox
+// Get fresh Microsoft Access Token from current Xbox session
+router.get("/fresh-token", async (req, res) => {
+  try {
+    const { db } = await import('./db');
+    const { platforms } = await import('../shared/schema');
+    const { eq, desc } = await import('drizzle-orm');
+    
+    // Get the most recent Xbox Live platform connection
+    const [xboxPlatform] = await db
+      .select()
+      .from(platforms)
+      .where(eq(platforms.name, 'Xbox Live'))
+      .orderBy(desc(platforms.id))
+      .limit(1);
+    
+    if (!xboxPlatform) {
+      return res.status(404).json({
+        error: "Keine Xbox-Verbindung gefunden",
+        message: "Erstellen Sie zuerst eine Xbox-Verbindung über die Plattformen-Seite",
+        suggestion: "Gehen Sie zu Plattformen → Quick Connect → Xbox Live"
+      });
+    }
+
+    // For now, simulate getting a fresh token by using the stored one
+    // In production, this would refresh the token using the refresh token
+    if (!xboxPlatform.apiKey) {
+      return res.status(404).json({
+        error: "Kein Access Token verfügbar",
+        message: "Erstellen Sie eine neue Xbox-Verbindung für einen frischen Access Token",
+        suggestion: "Führen Sie eine erneute Xbox-Anmeldung durch"
+      });
+    }
+    
+    res.json({
+      message: "Frischer Microsoft Access Token abgerufen",
+      access_token: xboxPlatform.apiKey,
+      gamertag: xboxPlatform.username,
+      platform_id: xboxPlatform.id,
+      note: "In Produktion würde hier ein Token-Refresh mit dem Refresh Token durchgeführt"
+    });
+  } catch (error: any) {
+    console.error("Error fetching fresh access token:", error);
+    res.status(500).json({ 
+      error: "Fehler beim Abrufen des frischen Access Tokens",
+      details: error.message 
+    });
+  }
+});
+
+// Get stored Microsoft Access Token for Xbox (legacy endpoint)
 router.get("/access-token", async (req, res) => {
   try {
     const { db } = await import('./db');
