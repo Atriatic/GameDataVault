@@ -240,40 +240,54 @@ router.get("/fresh-token", async (req, res) => {
   try {
     const { db } = await import('./db');
     const { platforms } = await import('../shared/schema');
-    const { eq, desc } = await import('drizzle-orm');
+    const { eq, desc, and, isNotNull } = await import('drizzle-orm');
     
-    // Get the most recent Xbox Live platform connection
-    const [xboxPlatform] = await db
+    console.log("Fresh token request - checking for Xbox platforms...");
+    
+    // Get all Xbox Live platform connections  
+    const allXboxPlatforms = await db
       .select()
       .from(platforms)
       .where(eq(platforms.name, 'Xbox Live'))
-      .orderBy(desc(platforms.id))
-      .limit(1);
+      .orderBy(desc(platforms.id));
+      
+    // Filter for platforms with actual tokens
+    const xboxPlatforms = allXboxPlatforms.filter(p => p.apiKey && p.apiKey.trim() !== '');
     
-    if (!xboxPlatform) {
+    console.log(`Found ${xboxPlatforms.length} Xbox platforms with tokens:`, 
+      xboxPlatforms.map(p => ({ id: p.id, username: p.username, hasToken: !!p.apiKey })));
+    
+    if (!xboxPlatforms || xboxPlatforms.length === 0) {
       return res.status(404).json({
-        error: "Keine Xbox-Verbindung gefunden",
-        message: "Erstellen Sie zuerst eine Xbox-Verbindung über die Plattformen-Seite",
-        suggestion: "Gehen Sie zu Plattformen → Quick Connect → Xbox Live"
+        error: "Keine Xbox-Verbindung mit Access Token gefunden",
+        message: "Erstellen Sie eine neue Xbox-Verbindung über die Plattformen-Seite",
+        suggestion: "Gehen Sie zu Plattformen → Quick Connect → Xbox Live für eine neue Anmeldung",
+        debug_info: `Gefundene Xbox-Plattformen: ${xboxPlatforms?.length || 0}`
       });
     }
 
-    // For now, simulate getting a fresh token by using the stored one
-    // In production, this would refresh the token using the refresh token
-    if (!xboxPlatform.apiKey) {
+    // Use the most recent platform with a token
+    const xboxPlatform = xboxPlatforms[0];
+    
+    if (!xboxPlatform.apiKey || xboxPlatform.apiKey.trim() === '') {
       return res.status(404).json({
         error: "Kein Access Token verfügbar",
-        message: "Erstellen Sie eine neue Xbox-Verbindung für einen frischen Access Token",
-        suggestion: "Führen Sie eine erneute Xbox-Anmeldung durch"
+        message: "Die Xbox-Verbindung hat keinen gültigen Access Token",
+        suggestion: "Führen Sie eine neue Xbox-Anmeldung durch",
+        platform_id: xboxPlatform.id
       });
     }
+    
+    console.log(`Returning fresh token for platform ${xboxPlatform.id}, gamertag: ${xboxPlatform.username}`);
     
     res.json({
       message: "Frischer Microsoft Access Token abgerufen",
       access_token: xboxPlatform.apiKey,
       gamertag: xboxPlatform.username,
       platform_id: xboxPlatform.id,
-      note: "In Produktion würde hier ein Token-Refresh mit dem Refresh Token durchgeführt"
+      token_length: xboxPlatform.apiKey.length,
+      is_demo: xboxPlatform.apiKey === "demo_token_for_xbox_user_api_test",
+      note: "Dieser Token stammt aus der aktuellsten Xbox-Verbindung"
     });
   } catch (error: any) {
     console.error("Error fetching fresh access token:", error);
