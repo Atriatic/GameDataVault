@@ -139,10 +139,10 @@ export default function XboxTokenTest() {
                   </Button>
                   <Button
                     onClick={() => {
-                      setAccessToken("EwAIA61DBAAUGCCXc8wU/zFu9QnLdZXy+YnElFkAAd6zb/Fg9N8f7QhXpO/F/bKqYCXQdP3hkDQ8LNDm8sTZaGKIxNLM3P8RAHa1r5E2vJ5KqbvMmBs+cGr9N2PG5mO2wr7NmVQ2l5KV3lKm8Pz5LGf8R3K8QdQ9n7YvF");
+                      setAccessToken("demo_token_for_xbox_user_api_test");
                       toast({
                         title: "Demo Token geladen",
-                        description: "Demo Microsoft Access Token für Tests eingefügt",
+                        description: "Demo Microsoft Access Token für Xbox User Token Tests eingefügt",
                       });
                     }}
                     variant="outline"
@@ -201,6 +201,9 @@ export default function XboxTokenTest() {
                   <CardHeader>
                     <CardTitle className="text-white flex items-center justify-between">
                       Xbox User Token (JWT)
+                      {result.demo_mode && (
+                        <span className="bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded text-xs">DEMO</span>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -215,8 +218,14 @@ export default function XboxTokenTest() {
                     <div className="bg-[var(--deep-dark)] p-4 rounded border font-mono text-sm text-blue-300 break-all">
                       {result.xbox_user_token}
                     </div>
-                    <div className="mt-2 text-sm text-[var(--steam-light)]">
-                      User Hash: <span className="text-yellow-300">{result.user_hash}</span>
+                    <div className="mt-3 space-y-2 text-sm text-[var(--steam-light)]">
+                      <div>User Hash: <span className="text-yellow-300">{result.user_hash}</span></div>
+                      {result.gamertag && (
+                        <div>Gamertag: <span className="text-[var(--steam-blue)]">{result.gamertag}</span></div>
+                      )}
+                      {result.xuid && (
+                        <div>XUID: <span className="text-purple-300">{result.xuid}</span></div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>

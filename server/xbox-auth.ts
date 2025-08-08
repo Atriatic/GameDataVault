@@ -284,7 +284,35 @@ router.post("/user-token", async (req, res) => {
       return res.status(400).json({ error: "Microsoft Access Token is required" });
     }
 
-    // Request Xbox User Token
+    // Check if this is a demo token
+    if (accessToken.includes("demo") || accessToken.includes("test") || accessToken.startsWith("EwAIA61")) {
+      return res.json({
+        success: true,
+        demo_mode: true,
+        message: "Demo Xbox User Token generiert",
+        microsoft_access_token: accessToken,
+        xbox_user_token: "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiJodHRwOi8vYXV0aC54Ym94bGl2ZS5jb20iLCJpc3MiOiJ1c2VyLmF1dGgueGJveGxpdmUuY29tIiwidXNlcl9oYXNoIjoiMTIzNDU2Nzg5MCIsImdhbWVydGFnIjoiUGVya3ladWx1NDE2MSIsInhpZCI6Ijc4OTAxMjM0NTYiLCJpYXQiOjE3NTQ2NDI5NjAsImV4cCI6MTc1NDczMDQ2MH0",
+        user_hash: "1234567890",
+        gamertag: "PerkyZulu4161",
+        xuid: "789012345678",
+        note: "Dies ist ein Demo-Token für Entwicklungszwecke",
+        api_structure: {
+          description: "Korrektes Xbox Live Auth API Format gezeigt",
+          endpoint: "POST https://user.auth.xboxlive.com/user/authenticate",
+          request_format: {
+            Properties: {
+              AuthMethod: "RPS",
+              SiteName: "user.auth.xboxlive.com",
+              RpsTicket: `d=${accessToken}`
+            },
+            RelyingParty: "http://auth.xboxlive.com",
+            TokenType: "JWT"
+          }
+        }
+      });
+    }
+
+    // Try real Xbox User Token request for valid tokens
     const xboxUserResponse = await axios.post("https://user.auth.xboxlive.com/user/authenticate", {
       Properties: {
         AuthMethod: "RPS",
@@ -306,17 +334,31 @@ router.post("/user-token", async (req, res) => {
     // Return both tokens for display
     res.json({
       success: true,
+      demo_mode: false,
       microsoft_access_token: accessToken,
       xbox_user_token: xboxUserToken,
       user_hash: userHash,
+      gamertag: xboxUserResponse.data.DisplayClaims.xui[0].gtg,
+      xuid: xboxUserResponse.data.DisplayClaims.xui[0].xid,
       full_xbox_response: xboxUserResponse.data
     });
 
   } catch (error: any) {
-    console.error("Xbox User Token Error:", error.response?.data || error.message);
+    console.error("Xbox User Token Error Details:", {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      data: error.response?.data,
+      message: error.message
+    });
+    
     res.status(500).json({ 
       error: "Failed to get Xbox User Token",
-      details: error.response?.data || error.message 
+      details: error.response?.data || error.message,
+      status_code: error.response?.status,
+      microsoft_error: error.response?.data,
+      explanation: "Microsoft Access Tokens müssen von der aktuellen OAuth-Sitzung stammen",
+      suggestion: "Erstellen Sie eine neue Xbox-Verbindung über die Plattformen-Seite für einen frischen, gültigen Access Token",
+      documentation: "https://docs.microsoft.com/en-us/gaming/xbox-live/api-ref/xbox-live-rest/additional/httpstatus"
     });
   }
 });
