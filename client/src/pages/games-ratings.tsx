@@ -269,13 +269,16 @@ export default function GamesRatingsPage() {
     return contextOption ? contextOption.label.split(' ')[0] : '🎮';
   };
 
-  const GameCard = ({ game }: { game: GameWithExtras }) => (
+  const GameCard = ({ game }: { game: GameWithExtras }) => {
+    const genreColors = getGenreColors(game.genre || "Action");
+    
+    return (
     <Card 
-      className="gaming-card transition-all duration-300 cursor-pointer group transform hover:-translate-y-1 hover:scale-[1.02] relative overflow-hidden hover:shadow-lg hover:border-blue-500"
+      className={`gaming-card transition-all duration-300 cursor-pointer group transform hover:-translate-y-1 hover:scale-[1.02] relative overflow-hidden hover:shadow-lg ${genreColors.accent}`}
       onClick={() => setSelectedGame(game)}
       data-testid={`game-card-${game.id}`}
     >
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+      <div className={`absolute inset-0 bg-gradient-to-r ${genreColors.gradient} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none`} />
       
       <CardContent className="p-4 relative z-10">
         <div className="flex items-start space-x-4">
@@ -294,7 +297,7 @@ export default function GamesRatingsPage() {
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between">
               <div className="flex-1 min-w-0">
-                <h3 className="text-white font-semibold truncate transition-colors duration-300 group-hover:text-blue-400">
+                <h3 className={`font-semibold truncate transition-colors duration-300 group-hover:text-white ${genreColors.text}`}>
                   {game.title}
                 </h3>
                 <p className="text-[var(--steam-light)] text-sm group-hover:text-white transition-colors duration-300">{game.platformName}</p>
@@ -310,7 +313,7 @@ export default function GamesRatingsPage() {
                       <span>{new Date(game.lastPlayed).toLocaleDateString()}</span>
                     </div>
                   )}
-                  <Badge variant="secondary" className="text-xs transition-all duration-300 border-0 group-hover:scale-105 bg-blue-500/20 text-blue-300">
+                  <Badge variant="secondary" className={`text-xs transition-all duration-300 border-0 group-hover:scale-105 ${genreColors.bg} ${genreColors.text}`}>
                     {game.genre}
                   </Badge>
                 </div>
@@ -318,7 +321,7 @@ export default function GamesRatingsPage() {
 
               <div className="flex items-center space-x-3">
                 {game.rating && !(game.rating.excludeFromRatings || false) && (
-                  <div className="flex items-center space-x-1 bg-black/50 rounded px-2 py-1 transition-all duration-300 group-hover:bg-blue-500/30 group-hover:scale-105">
+                  <div className={`flex items-center space-x-1 bg-black/50 rounded px-2 py-1 transition-all duration-300 group-hover:scale-105 ${genreColors.bg} group-hover:${genreColors.bg}`}>
                     <Star className="w-3 h-3 text-yellow-400 fill-current group-hover:text-white transition-colors duration-300" />
                     <span className="text-white text-xs font-medium">{game.rating.rating}</span>
                   </div>
@@ -345,7 +348,7 @@ export default function GamesRatingsPage() {
                     e.stopPropagation();
                     handleRate(game);
                   }}
-                  className="text-xs transition-all duration-300 hover:border-transparent group-hover:scale-105 hover:shadow-md hover:bg-blue-500/20 hover:text-white"
+                  className={`text-xs transition-all duration-300 hover:border-transparent group-hover:scale-105 hover:shadow-md hover:${genreColors.bg} hover:${genreColors.text}`}
                   data-testid={`rate-game-${game.id}`}
                 >
                   <Edit3 className="w-3 h-3 mr-1 transition-transform duration-300 group-hover:rotate-12" />
@@ -357,15 +360,19 @@ export default function GamesRatingsPage() {
         </div>
       </CardContent>
     </Card>
-  );
+    );
+  };
 
-  const GameTile = ({ game }: { game: GameWithExtras }) => (
+  const GameTile = ({ game }: { game: GameWithExtras }) => {
+    const genreColors = getGenreColors(game.genre || "Action");
+    
+    return (
     <Card 
-      className="gaming-card transition-all duration-300 cursor-pointer group aspect-[3/4] relative overflow-hidden transform hover:-translate-y-2 hover:scale-105 hover:shadow-xl hover:border-blue-500"
+      className={`gaming-card transition-all duration-300 cursor-pointer group aspect-[3/4] relative overflow-hidden transform hover:-translate-y-2 hover:scale-105 hover:shadow-xl ${genreColors.accent}`}
       onClick={() => setSelectedGame(game)}
       data-testid={`game-tile-${game.id}`}
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10" />
+      <div className={`absolute inset-0 bg-gradient-to-br ${genreColors.gradient} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10`} />
       
       <CardContent className="p-0 h-full relative">
         <div className="relative h-2/3 bg-[var(--steam-darker)] overflow-hidden">
@@ -382,7 +389,7 @@ export default function GamesRatingsPage() {
           )}
           
           {game.rating && !(game.rating.excludeFromRatings || false) && (
-            <div className="absolute top-2 right-2 bg-black/70 rounded px-2 py-1 flex items-center space-x-1 transition-all duration-300 group-hover:scale-110 group-hover:bg-blue-500/70">
+            <div className={`absolute top-2 right-2 bg-black/70 rounded px-2 py-1 flex items-center space-x-1 transition-all duration-300 group-hover:scale-110 ${genreColors.bg}`}>
               <Star className="w-3 h-3 text-yellow-400 fill-current group-hover:text-white transition-colors duration-300" />
               <span className="text-white text-xs font-medium">{game.rating.rating}</span>
             </div>
@@ -404,7 +411,7 @@ export default function GamesRatingsPage() {
 
         <div className="p-3 h-1/3 flex flex-col justify-between relative z-20">
           <div>
-            <h3 className="text-white font-semibold text-sm truncate transition-colors duration-300 group-hover:text-blue-400">
+            <h3 className={`font-semibold text-sm truncate transition-colors duration-300 group-hover:text-white ${genreColors.text}`}>
               {game.title}
             </h3>
             <p className="text-[var(--steam-light)] text-xs truncate group-hover:text-white transition-colors duration-300">{game.platformName}</p>
@@ -427,7 +434,7 @@ export default function GamesRatingsPage() {
                   e.stopPropagation();
                   handleRate(game);
                 }}
-                className="text-xs h-6 px-2 transition-all duration-300 hover:border-transparent group-hover:scale-110 hover:shadow-md hover:bg-blue-500/20 hover:text-white"
+                className={`text-xs h-6 px-2 transition-all duration-300 hover:border-transparent group-hover:scale-110 hover:shadow-md hover:${genreColors.bg} hover:${genreColors.text}`}
                 data-testid={`rate-game-tile-${game.id}`}
               >
                 <Edit3 className="w-3 h-3 transition-transform duration-300 hover:rotate-12" />
@@ -437,7 +444,8 @@ export default function GamesRatingsPage() {
         </div>
       </CardContent>
     </Card>
-  );
+    );
+  };
 
   if (gamesLoading) {
     return (
