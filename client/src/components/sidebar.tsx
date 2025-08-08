@@ -8,6 +8,7 @@ export default function Sidebar() {
     { icon: BarChart3, label: "Dashboard", path: "/", active: location === "/" },
     { icon: Gamepad2, label: "Spiele & Bewertungen", path: "/games", active: location === "/games" || location === "/ratings" },
     { icon: Gamepad2, label: "Plattformen", path: "/platforms", active: location === "/platforms" },
+    { icon: Gamepad2, label: "Xbox Token Test", path: "/xbox-test", active: location === "/xbox-test" },
     { icon: Clock, label: "Erinnerungen", path: "/memories", active: location === "/memories" },
     { icon: TrendingUp, label: "Statistiken", path: "/stats", active: location === "/stats" },
     { icon: Sparkles, label: "Empfehlungen", path: "/recommendations", active: location === "/recommendations" },
