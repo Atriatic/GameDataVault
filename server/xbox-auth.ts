@@ -1,0 +1,257 @@
+import express from "express";
+import axios from "axios";
+
+const router = express.Router();
+
+const CLIENT_ID = process.env.XBOX_CLIENT_ID;
+const CLIENT_SECRET = process.env.XBOX_CLIENT_SECRET;
+const REDIRECT_URI = process.env.REPLIT_DEV_DOMAIN 
+  ? `https://${process.env.REPLIT_DEV_DOMAIN}/api/xbox/callback`
+  : "http://localhost:5000/api/xbox/callback";
+
+if (!CLIENT_ID || !CLIENT_SECRET) {
+  console.error("Xbox credentials not found. Please set XBOX_CLIENT_ID and XBOX_CLIENT_SECRET environment variables.");
+}
+
+// Xbox Login initiation
+router.get("/login", (req, res) => {
+  const authUrl = new URL("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize");
+  authUrl.searchParams.append("client_id", CLIENT_ID!);
+  authUrl.searchParams.append("response_type", "code");
+  authUrl.searchParams.append("redirect_uri", REDIRECT_URI);
+  authUrl.searchParams.append("response_mode", "query");
+  authUrl.searchParams.append("scope", "XboxLive.signin offline_access");
+
+  res.redirect(authUrl.toString());
+});
+
+// Xbox OAuth callback
+router.get("/callback", async (req, res) => {
+  const { code } = req.query;
+
+  if (!code) {
+    return res.status(400).json({ error: "Authorization code not provided" });
+  }
+
+  try {
+    // Exchange authorization code for access token
+    const tokenResponse = await axios.post(
+      "https://login.microsoftonline.com/consumers/oauth2/v2.0/token",
+      new URLSearchParams({
+        client_id: CLIENT_ID!,
+        client_secret: CLIENT_SECRET!,
+        grant_type: "authorization_code",
+        code: code as string,
+        redirect_uri: REDIRECT_URI,
+        scope: "XboxLive.signin offline_access"
+      }),
+      {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        }
+      }
+    );
+
+    const { access_token, refresh_token } = tokenResponse.data;
+
+    // Get Xbox Live token
+    const xboxResponse = await axios.post(
+      "https://user.auth.xboxlive.com/user/authenticate",
+      {
+        Properties: {
+          AuthMethod: "RPS",
+          SiteName: "user.auth.xboxlive.com",
+          RpsTicket: `d=${access_token}`
+        },
+        RelyingParty: "http://auth.xboxlive.com",
+        TokenType: "JWT"
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "x-xbl-contract-version": "1"
+        }
+      }
+    );
+
+    const xboxToken = xboxResponse.data.Token;
+    const userHash = xboxResponse.data.DisplayClaims.xui[0].uhs;
+
+    // Get XSTS token
+    const xstsResponse = await axios.post(
+      "https://xsts.auth.xboxlive.com/xsts/authorize",
+      {
+        Properties: {
+          SandboxId: "RETAIL",
+          UserTokens: [xboxToken]
+        },
+        RelyingParty: "http://xboxlive.com",
+        TokenType: "JWT"
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "x-xbl-contract-version": "1"
+        }
+      }
+    );
+
+    const xstsToken = xstsResponse.data.Token;
+    const gamertag = xstsResponse.data.DisplayClaims.xui[0].gtg;
+    const xuid = xstsResponse.data.DisplayClaims.xui[0].xid;
+
+    // Get user profile
+    const profileResponse = await axios.get(
+      `https://profile.xboxlive.com/users/xuid(${xuid})/profile/settings?settings=GameDisplayName,AppDisplayName,Gamerscore,AccountTier,XboxOneRep,PreferredColor,RealName,Bio,Location`,
+      {
+        headers: {
+          "Authorization": `XBL3.0 x=${userHash};${xstsToken}`,
+          "x-xbl-contract-version": "2"
+        }
+      }
+    );
+
+    const profile = profileResponse.data.profileUsers[0].settings;
+    const gamerScore = profile.find((s: any) => s.id === "Gamerscore")?.value || "0";
+
+    // Store platform connection
+    const platformData = {
+      name: "Xbox Live",
+      username: gamertag,
+      apiKey: access_token,
+      refreshToken: refresh_token,
+      xuid: xuid,
+      userHash: userHash,
+      xstsToken: xstsToken,
+      gamerScore: gamerScore,
+      isConnected: true,
+      lastSync: new Date().toISOString()
+    };
+
+    // Return success response with redirect
+    res.send(`
+      <html>
+        <head>
+          <title>Xbox Login Erfolgreich</title>
+          <style>
+            body { 
+              font-family: Arial, sans-serif; 
+              text-align: center; 
+              padding: 50px; 
+              background: #0e1117; 
+              color: white; 
+            }
+            .success { 
+              background: #1a472a; 
+              padding: 20px; 
+              border-radius: 10px; 
+              margin: 20px auto; 
+              max-width: 500px; 
+            }
+            .info { 
+              background: #1e293b; 
+              padding: 15px; 
+              border-radius: 8px; 
+              margin: 10px 0; 
+            }
+            button { 
+              background: #107c10; 
+              color: white; 
+              border: none; 
+              padding: 10px 20px; 
+              border-radius: 5px; 
+              cursor: pointer; 
+              font-size: 16px; 
+            }
+          </style>
+        </head>
+        <body>
+          <div class="success">
+            <h2>🎮 Xbox Live erfolgreich verbunden!</h2>
+            <div class="info">
+              <strong>Gamertag:</strong> ${gamertag}<br>
+              <strong>Gamerscore:</strong> ${gamerScore}<br>
+              <strong>XUID:</strong> ${xuid}
+            </div>
+            <button onclick="window.close(); window.opener.location.reload();">
+              Zurück zur App
+            </button>
+          </div>
+          
+          <script>
+            // Send platform data to parent window
+            if (window.opener) {
+              window.opener.postMessage({
+                type: 'XBOX_AUTH_SUCCESS',
+                data: ${JSON.stringify(platformData)}
+              }, '*');
+              setTimeout(() => window.close(), 3000);
+            }
+          </script>
+        </body>
+      </html>
+    `);
+
+  } catch (error: any) {
+    console.error("Xbox authentication error:", error.response?.data || error.message);
+    
+    const errorDetails = error.response?.data?.error_description || error.message;
+    
+    res.status(500).send(`
+      <html>
+        <head>
+          <title>Xbox Login Fehler</title>
+          <style>
+            body { 
+              font-family: Arial, sans-serif; 
+              text-align: center; 
+              padding: 50px; 
+              background: #0e1117; 
+              color: white; 
+            }
+            .error { 
+              background: #7c2d12; 
+              padding: 20px; 
+              border-radius: 10px; 
+              margin: 20px auto; 
+              max-width: 500px; 
+            }
+            button { 
+              background: #dc2626; 
+              color: white; 
+              border: none; 
+              padding: 10px 20px; 
+              border-radius: 5px; 
+              cursor: pointer; 
+              font-size: 16px; 
+            }
+          </style>
+        </head>
+        <body>
+          <div class="error">
+            <h2>❌ Xbox Login Fehler</h2>
+            <p>Fehler beim Verbinden mit Xbox Live:</p>
+            <p><code>${errorDetails}</code></p>
+            <button onclick="window.close();">Fenster schließen</button>
+          </div>
+        </body>
+      </html>
+    `);
+  }
+});
+
+// Test endpoint to verify tokens
+router.get("/test", async (req, res) => {
+  try {
+    // This would use stored tokens from database
+    res.json({ 
+      message: "Xbox API test endpoint", 
+      redirect_uri: REDIRECT_URI,
+      client_configured: !!(CLIENT_ID && CLIENT_SECRET)
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+export default router;

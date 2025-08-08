@@ -62,9 +62,9 @@ export default function OneClickPlatformWizard({ children }: OneClickPlatformWiz
       icon: '🎮',
       description: 'Microsoft Xbox Gaming-Plattform',
       difficulty: 'easy',
-      method: 'manual',
-      estimatedTime: '30 Sekunden',
-      features: ['Achievements', 'Gamertag', 'Game Library'],
+      method: 'oauth',
+      estimatedTime: '1-2 Minuten',
+      features: ['OAuth Login', 'Achievements', 'Gamertag', 'Game Library'],
       available: true
     },
     {
@@ -199,9 +199,50 @@ export default function OneClickPlatformWizard({ children }: OneClickPlatformWiz
 
     if (selectedPlatform.method === 'oauth') {
       // OAuth flow
-      const authUrl = selectedPlatform.id === 'battlenet' ? '/auth/battlenet' : `/auth/${selectedPlatform.id}`;
+      let authUrl = '';
+      if (selectedPlatform.id === 'battlenet') {
+        authUrl = '/auth/battlenet';
+      } else if (selectedPlatform.id === 'xbox') {
+        authUrl = '/api/xbox/login';
+      } else {
+        authUrl = `/auth/${selectedPlatform.id}`;
+      }
       clearInterval(progressInterval);
-      window.location.href = authUrl;
+      
+      // For Xbox, open in popup window
+      if (selectedPlatform.id === 'xbox') {
+        const popup = window.open(authUrl, 'xbox-auth', 'width=600,height=700,scrollbars=yes,resizable=yes');
+        
+        // Listen for message from popup
+        const messageHandler = (event: MessageEvent) => {
+          if (event.data.type === 'XBOX_AUTH_SUCCESS') {
+            connectMutation.mutate({
+              name: event.data.data.name,
+              username: event.data.data.username,
+            });
+            window.removeEventListener('message', messageHandler);
+            popup?.close();
+          }
+        };
+        window.addEventListener('message', messageHandler);
+        
+        // Handle popup closed manually
+        const checkClosed = setInterval(() => {
+          if (popup?.closed) {
+            clearInterval(checkClosed);
+            window.removeEventListener('message', messageHandler);
+            setIsConnecting(false);
+            setConnectionProgress(0);
+            toast({
+              title: "Verbindung abgebrochen",
+              description: "Die Xbox-Authentifizierung wurde abgebrochen.",
+              variant: "destructive",
+            });
+          }
+        }, 1000);
+      } else {
+        window.location.href = authUrl;
+      }
       return;
     }
 

@@ -11,6 +11,8 @@ import { platformSyncService } from "./platform-sync";
 import { generateGameRecommendations } from "./recommendation-engine";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Xbox authentication routes
+  app.use("/api/xbox", (await import("./xbox-auth")).default);
   // Create a demo user for development
   let demoUser: any;
   try {
