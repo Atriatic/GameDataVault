@@ -3,66 +3,50 @@ import { cn } from "@/lib/utils";
 
 interface StarRatingProps {
   rating: number;
-  onRatingChange?: (rating: number) => void;
+  maxRating?: number;
   size?: "sm" | "md" | "lg";
-  readonly?: boolean;
   className?: string;
-  "data-testid"?: string;
+  editable?: boolean;
+  onRatingChange?: (rating: number) => void;
 }
 
-export default function StarRating({
-  rating,
-  onRatingChange,
-  size = "md",
-  readonly = false,
+export default function StarRating({ 
+  rating, 
+  maxRating = 10, 
+  size = "md", 
   className,
-  "data-testid": dataTestId,
+  editable = false,
+  onRatingChange 
 }: StarRatingProps) {
+  const stars = Array.from({ length: maxRating }, (_, i) => i + 1);
+  
   const sizeClasses = {
-    sm: "w-4 h-4",
-    md: "w-5 h-5",
-    lg: "w-8 h-8",
+    sm: "w-3 h-3",
+    md: "w-4 h-4", 
+    lg: "w-5 h-5"
   };
 
-  const handleClick = (starIndex: number) => {
-    if (!readonly && onRatingChange) {
-      onRatingChange(starIndex + 1);
+  const handleStarClick = (starRating: number) => {
+    if (editable && onRatingChange) {
+      onRatingChange(starRating);
     }
   };
 
   return (
-    <div className={cn("flex items-center space-x-1", className)} data-testid={dataTestId}>
-      {[0, 1, 2, 3, 4].map((starIndex) => {
-        const filled = starIndex < rating;
-        return (
-          <button
-            key={starIndex}
-            type="button"
-            onClick={() => handleClick(starIndex)}
-            disabled={readonly}
-            className={cn(
-              "transition-colors",
-              !readonly && "hover:text-yellow-400 cursor-pointer",
-              readonly && "cursor-default"
-            )}
-            data-testid={`star-${starIndex + 1}`}
-          >
-            <Star
-              className={cn(
-                sizeClasses[size],
-                filled
-                  ? "text-yellow-400 fill-yellow-400"
-                  : "text-gray-500"
-              )}
-            />
-          </button>
-        );
-      })}
-      {rating > 0 && (
-        <span className="ml-2 text-sm text-[var(--steam-light)]">
-          ({rating}/5)
-        </span>
-      )}
+    <div className={cn("flex items-center space-x-1", className)}>
+      {stars.map((star) => (
+        <Star
+          key={star}
+          className={cn(
+            sizeClasses[size],
+            star <= rating 
+              ? "text-yellow-400 fill-current" 
+              : "text-gray-300",
+            editable && "cursor-pointer hover:text-yellow-300"
+          )}
+          onClick={() => handleStarClick(star)}
+        />
+      ))}
     </div>
   );
 }

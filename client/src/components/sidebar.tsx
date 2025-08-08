@@ -6,10 +6,9 @@ export default function Sidebar() {
   
   const navItems = [
     { icon: BarChart3, label: "Dashboard", path: "/", active: location === "/" },
-    { icon: Gamepad2, label: "Meine Spiele", path: "/games", active: location === "/games" },
+    { icon: Gamepad2, label: "Spiele & Bewertungen", path: "/games", active: location === "/games" || location === "/ratings" },
     { icon: Gamepad2, label: "Plattformen", path: "/platforms", active: location === "/platforms" },
     { icon: Clock, label: "Erinnerungen", path: "/memories", active: location === "/memories" },
-    { icon: Star, label: "Bewertungen", path: "/ratings", active: location === "/ratings" },
     { icon: TrendingUp, label: "Statistiken", path: "/stats", active: location === "/stats" },
     { icon: Sparkles, label: "Empfehlungen", path: "/recommendations", active: location === "/recommendations" },
     { icon: Brain, label: "Mood Analytics", path: "/mood", active: location === "/mood" },
