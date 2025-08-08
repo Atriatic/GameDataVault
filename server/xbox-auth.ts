@@ -240,14 +240,15 @@ router.get("/callback", async (req, res) => {
   }
 });
 
-// Test endpoint to verify tokens
+// Test endpoint to verify configuration
 router.get("/test", async (req, res) => {
   try {
-    // This would use stored tokens from database
     res.json({ 
-      message: "Xbox API test endpoint", 
+      message: "Xbox API Konfiguration", 
       redirect_uri: REDIRECT_URI,
-      client_configured: !!(CLIENT_ID && CLIENT_SECRET)
+      client_configured: !!(CLIENT_ID && CLIENT_SECRET),
+      environment: process.env.NODE_ENV,
+      domain: process.env.REPLIT_DEV_DOMAIN
     });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
