@@ -351,13 +351,26 @@ router.post("/user-token", async (req, res) => {
       message: error.message
     });
     
+    // Check if this is a token expiration issue
+    const isTokenExpired = error.response?.status === 400 || error.response?.status === 401;
+    
     res.status(500).json({ 
       error: "Failed to get Xbox User Token",
       details: error.response?.data || error.message,
       status_code: error.response?.status,
       microsoft_error: error.response?.data,
-      explanation: "Microsoft Access Tokens müssen von der aktuellen OAuth-Sitzung stammen",
-      suggestion: "Erstellen Sie eine neue Xbox-Verbindung über die Plattformen-Seite für einen frischen, gültigen Access Token",
+      is_token_expired: isTokenExpired,
+      explanation: isTokenExpired 
+        ? "Der Microsoft Access Token ist abgelaufen oder ungültig. Access Tokens haben normalerweise eine Lebensdauer von 1 Stunde."
+        : "Unbekannter Fehler bei der Xbox User Token Anfrage",
+      suggestion: isTokenExpired
+        ? "Gehen Sie zu 'Plattformen' → 'Quick Connect' → 'Xbox Live' für einen neuen Access Token"
+        : "Überprüfen Sie die API-Dokumentation und Token-Format",
+      next_steps: [
+        "1. Neue Xbox-Verbindung über Plattformen-Seite erstellen",
+        "2. Sofort nach der Verbindung den Token auf der Test-Seite verwenden",
+        "3. Für permanente Lösung: Refresh Token System implementieren"
+      ],
       documentation: "https://docs.microsoft.com/en-us/gaming/xbox-live/api-ref/xbox-live-rest/additional/httpstatus"
     });
   }

@@ -39,11 +39,13 @@ export default function XboxTokenTest() {
         description: "Xbox User Token erfolgreich abgerufen",
       });
     } catch (err: any) {
-      const errorMessage = err.response?.data?.details || err.response?.data?.error || err.message;
-      setError(errorMessage);
+      const errorData = err.response?.data;
+      setError(errorData || "Fehler beim Abrufen des Xbox User Tokens");
+      
+      const displayMessage = errorData?.explanation || errorData?.details || errorData?.error || err.message;
       toast({
-        title: "Fehler",
-        description: errorMessage,
+        title: errorData?.is_token_expired ? "Access Token abgelaufen" : "Fehler",
+        description: displayMessage,
         variant: "destructive",
       });
     } finally {
